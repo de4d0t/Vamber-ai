@@ -36,7 +36,7 @@ h1 .version-label { display: inline-flex; vertical-align: 2px; margin-left: 3px;
 .settings { margin-top: 8px; padding: 13px; border: 1px solid #1a2638; border-radius: 14px; background: #0c1320; }
 .detail-heading strong { display: block; color: #dbe4f0; font-size: 12px; line-height: 16px; font-weight: 600; }
 .detail-heading small { display: block; margin-top: 2px; color: #718096; font-size: 10px; line-height: 14px; }
-.detail-options { display: grid; grid-template-columns: 1fr 1fr .65fr; gap: 8px; margin-top: 9px; }
+.detail-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
 .detail-option { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 32px; padding: 8px 11px; border: 1px solid #29364a; border-radius: 10px; color: #cbd5e1; background: #111a29; text-align: left; cursor: pointer; transition: border-color .16s,background .16s,box-shadow .16s,transform .16s; }
 .detail-option:hover { border-color: #50627b; transform: translateY(-1px); }
 .detail-option:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
@@ -62,4 +62,6 @@ h1 .version-label { display: inline-flex; vertical-align: 2px; margin-left: 3px;
 .shortcut-desc {text-align:right}
 .detail-option {font:600 11px system-ui;align-items:center;padding:6px}
 
-.detail-option.off.selected {border-color:#fb7185;color:#fda4af;background:#351b29}
+#powerButton[aria-pressed="false"] {border-color:#fb7185;color:#fda4af;background:#351b29}
+#powerButton[aria-pressed="true"] {border-color:#22644e;color:#6ee7b7;background:#102b25}
+#powerButton:hover {filter:brightness(1.25)}

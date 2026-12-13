@@ -4,6 +4,7 @@ const manifestVersion = chrome.runtime.getManifest().version;
 const versionLabel = document.getElementById("currentVersion");
 const updateButton = document.getElementById("updateButton");
 const downloadButton = document.getElementById("downloadButton");
+const powerButton = document.getElementById("powerButton");
 const detailHint = document.getElementById("detailHint");
 let selectedDetail = DEFAULTS.detail;
 let statusTimer = null;
@@ -17,6 +18,14 @@ async function loadMode() {
   selectDetail(local.enabled ? settings.detail : "off", false);
 }
 loadMode();
+powerButton.addEventListener("click", async () => {
+  powerButton.disabled = true;
+  try {
+    await chrome.storage.local.set({enabled: selectedDetail === "off"});
+  } finally {
+    await loadMode();
+  }
+});
 chrome.storage.onChanged.addListener((changes, area) => {
   if ((area === "local" && changes.enabled) || (area === "sync" && changes.detail)) loadMode();
 });
@@ -99,6 +108,10 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 
 function selectDetail(detail, save) {
   selectedDetail = detail === "off" ? "off" : VamberKeys.detailMode(detail);
+  const enabled = selectedDetail !== "off";
+  powerButton.setAttribute("aria-pressed", String(enabled));
+  powerButton.title = enabled ? "Turn Vamber AI off" : "Turn Vamber AI on";
+  powerButton.disabled = false;
   for (const button of detailOptions) {
     const active = button.dataset.detail === selectedDetail;
     button.classList.toggle("selected", active);
