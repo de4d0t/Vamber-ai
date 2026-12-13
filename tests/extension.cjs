@@ -32,7 +32,19 @@ const path = require("node:path");
     assert.equal(await page.locator("vamber-ai-indicator").count(), 1);
     await options.goto(base + "popup.html");
     await options.waitForSelector(".shortcut-row");
-    assert.match(await options.locator(".shortcut-row").first().textContent(),/F2/);
+    const noteKeys = options.locator(".shortcut-row").first().locator(".shortcut-keys");
+    assert.equal(await noteKeys.textContent(), "Alt + Click OR F2");
+    assert.equal(await options.locator(".header-actions #configure svg").count(), 1);
+    await options.evaluate(async () => {
+      const { shortcuts } = await chrome.storage.sync.get("shortcuts");
+      await chrome.storage.sync.set({shortcuts:{...shortcuts, quickNote:""}});
+    });
+    await options.waitForFunction(() => !document.querySelector(".shortcuts-list").textContent.includes("F2"));
+    assert.equal(await noteKeys.textContent(), "Alt + Click");
+    await options.evaluate(async () => {
+      const { shortcuts } = await chrome.storage.sync.get("shortcuts");
+      await chrome.storage.sync.set({shortcuts:{...shortcuts, quickNote:"F2"}});
+    });
     assert.match(await options.locator(".shortcuts-list").textContent(),/Alt/);
     assert.equal(await options.locator(".detail-option").count(), 2);
     assert.equal(await options.locator(".shortcut-keys").filter({hasText:"Click"}).count(), 1);

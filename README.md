@@ -16,7 +16,7 @@ The cyan **NEW** badge compares the installed manifest with GitHub every hour. C
 
 ## Shortcuts and sites
 
-Use the power icon beside the update button to pause Vamber across all sites on this device. Green means enabled and red means paused. Click it again to restore the previous detail mode, or select **Compact** or **Detailed** to resume. **Customize shortcuts** lets you replace Shift and change or disable action keys. Valid changes apply immediately and sync with Chrome. Keys follow physical positions even with Arabic layouts. Some browser or OS shortcuts may take priority.
+Use the power icon beside the update button to pause Vamber across all sites on this device. Green means enabled and red means paused. Click it again to restore the previous detail mode, or select **Compact** or **Detailed** to resume. The **Customize shortcuts** wrench beside the update button lets you replace Shift and change or disable action keys. Valid changes apply immediately and sync with Chrome. Keys follow physical positions even with Arabic layouts. Some browser or OS shortcuts may take priority.
 
 | Default | Action |
 | --- | --- |

@@ -14,13 +14,13 @@ html, body {
   background: linear-gradient(145deg, #0b1220, #080d17 72%);
   box-shadow: inset 0 1px 0 #ffffff0a;
 }
-.brand { display: flex; align-items: center; gap: 11px; padding-bottom: 14px; }
-.brand img { border-radius: 13px; box-shadow: 0 4px 18px #22d3ee24; }
+.brand { display: flex; align-items: center; gap: 8px; padding-bottom: 14px; }
+.brand img { width:36px; height:36px; border-radius: 13px; box-shadow: 0 4px 18px #22d3ee24; }
 h1 { margin: 0; font-size: 18px; line-height: 22px; letter-spacing: -.3px; }
 h1 span { color: #22d3ee; }
 h1 .version-label { display: inline-flex; vertical-align: 2px; margin-left: 3px; padding: 2px 5px; border: 1px solid #26364b; border-radius: 6px; color: #8292a8; background: #0e1725; font-size: 8px; line-height: 11px; font-weight: 600; letter-spacing: .15px; }
 .brand p { margin: 1px 0 0; color: #8493a8; font-size: 11px; line-height: 15px; }
-.header-actions { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+.header-actions { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
 .update-icon { position: relative; display: grid; width: 31px; height: 31px; flex: none; place-items: center; padding: 0; border: 1px solid #26364b; border-radius: 10px; color: #8494aa; background: #0e1725; cursor: pointer; transition: color .16s,border-color .16s,background .16s,transform .16s; }
 .update-icon.hidden { display: none; }
 .update-icon:hover { transform: translateY(-1px); border-color: #22d3ee70; color: #67e8f9; background: #102531; }
@@ -57,7 +57,6 @@ h1 .version-label { display: inline-flex; vertical-align: 2px; margin-left: 3px;
 .shortcut-keys { display: inline-flex; align-items: center; gap: 4px; color: #64748b; }
 .shortcut-keys kbd { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid #2c3d53; border-radius: 5px; color: #dbeafe; background: #152033; font: 600 9px/16px "Segoe UI",sans-serif; }
 .shortcut-desc { color: #a8b5c8; font-weight: 500; }
-#configure {margin-top:8px;width:100%;padding:8px;background:#102436;color:#67e8f9;border:1px solid #21506b;border-radius:9px;cursor:pointer;font:600 12px system-ui}
 .shortcut-row {height:auto;min-height:18px}
 .shortcut-desc {text-align:right}
 .detail-option {font:600 11px system-ui;align-items:center;padding:6px}
