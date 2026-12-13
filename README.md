@@ -33,7 +33,7 @@ Hold Shift to see just the green outline. Source details stay in the copied text
 
 ### Request several edits
 
-Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous task. You can turn F2 off in **Customize shortcuts**. The text stays editable until you copy or dismiss the task. Numbering appears only in the copied request. Press Enter inside a task to start a new line and keep editing. Click × to remove that task. Individual tasks do not open the bottom bar. Use **Ctrl + C** to copy all tasks or **Esc** to discard them. Selected text and page editors keep their normal copy behavior.
+Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous task. You can turn F2 off in **Customize shortcuts**. The text stays editable until you copy or dismiss the task. Numbering appears only in the copied request. Press **Enter** to close the current editor and focus the next one. Closed tasks stay in the request. Enter in the last visible individual editor copies the entire request and closes it on success. Use **Shift + Enter** for a new line. A soft tone signals opening a task and successful group copy when browser audio is available. Click × to remove that task. Individual tasks do not open the bottom bar. Use **Ctrl + C** to copy all tasks or **Esc** to discard them. Selected text and page editors keep their normal copy behavior.
 
 Tasks and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides tasks until you turn it on again or reload. Embedded frames have separate selections.
 

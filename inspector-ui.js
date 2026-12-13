@@ -1,4 +1,22 @@
-function createInspectorUI(cancelGroup) {
+function createInspectorUI(cancelGroup, copyGroup) {
+  let audio;
+  async function chime(frequency = 620) {
+    try {
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") await audio.resume();
+      const tone = audio.createOscillator();
+      const volume = audio.createGain();
+      const now = audio.currentTime;
+      tone.frequency.value = frequency;
+      volume.gain.setValueAtTime(0, now);
+      volume.gain.linearRampToValueAtTime(0.03, now + 0.008);
+      volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      tone.connect(volume).connect(audio.destination);
+      tone.start(now);
+      tone.stop(now + 0.1);
+    } catch { /* Audio may be blocked by the browser. */ }
+  }
+
   const host = document.createElement("vamber-ai-tools");
   host.style.cssText = "all:initial!important;position:fixed!important;inset:0!important;pointer-events:none!important;z-index:2147483647!important";
   const root = host.attachShadow({ mode: "closed" });
@@ -141,12 +159,31 @@ function createInspectorUI(cancelGroup) {
     const node = make("section", root);
     node.className = "note";
     const {input, open, controls} = createEditor(node, remove);
+    input.value = item.task;
+    input.onkeydown = event => {
+      if (event.key !== "Enter" || event.isComposing || event.shiftKey ||
+          event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      const visible = [...cards.values()].filter(card => !card.node.hidden);
+      if (visible.length === 1 && bar.hidden) return void copyGroup();
+
+      // Keep the task in the request after closing its editor.
+      const next = visible[(visible.indexOf(item.card) + 1) % visible.length];
+      cards.delete(item);
+      item.card = null;
+      node.remove();
+      if (visible.length > 1) next.open();
+      else group.open();
+    };
     input.oninput = () => { item.task = input.value; };
     item.card = {node, open, controls};
     cards.set(item, item.card);
     open();
+    chime();
   }
   return {
+    chime,
     owns: event => event.target === host,
     note, layout,
     visible(on) { host.style.setProperty("display", on ? "block" : "none", "important"); },
@@ -162,6 +199,7 @@ function createInspectorUI(cancelGroup) {
           cards.delete(item);
         }
       }
+      if (bar.hidden && items.some(item => item.multi)) chime();
       bar.hidden = !items.some(item => item.multi);
       if (bar.hidden) task.value = "";
       else attach();

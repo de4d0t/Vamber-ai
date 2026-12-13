@@ -27,7 +27,7 @@
     "Debug and fix this element's behavior. Trace its event handlers (onClick/onSubmit/onChange), state updates, props, and any related async/API calls in the source component to resolve why it is not working as expected.";
   const REDESIGN_TASK_TEXT =
     "Redesign the selected element with a distinctly different layout and visual hierarchy. Start from its purpose and the user's primary action. Rethink grouping, spacing, typography and interaction feedback instead of just changing colors. Use the project's existing components and design tokens. Preserve content, data bindings, behavior, keyboard access and RTL support. Implement the best alternative in the source, scope changes to this usage, and verify mobile and desktop layouts, focus states and contrast.";
-  const ui = createInspectorUI(dismissGroup);
+  const ui = createInspectorUI(dismissGroup, copyGroup);
   const settings = { detail: "compact", shortcuts: VamberKeys.defaults };
   let hoveredElement = null;
   let hoverOverlay = null;
@@ -914,7 +914,10 @@
     const screenshot = copiedBatch.find(item => item.screenshot)?.element;
     return write(text, () => {
       // Keep edits made while the clipboard operation was pending.
-      if (text === requestText(copiedBatch)) dismissGroup();
+      if (text === requestText(copiedBatch)) {
+        dismissGroup();
+        ui.chime(880);
+      }
     }, screenshot);
   }
 

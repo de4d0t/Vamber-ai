@@ -28,7 +28,7 @@ const path = require("node:path");
     await page.locator("button").hover();
     await page.keyboard.press("F2");
     await page.keyboard.insertText("Example note");
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("Shift+Enter");
     assert.equal(await page.locator("vamber-ai-indicator").count(), 1);
     await options.goto(base + "popup.html");
     await options.waitForSelector(".shortcut-row");
