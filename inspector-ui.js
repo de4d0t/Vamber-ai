@@ -19,6 +19,7 @@ function createInspectorUI(cancelGroup) {
     .editor button.pin {color:#6ee7b7}
     .editor button.summary {order:-1;flex:1;min-width:0;display:block;padding:2px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
     .editor [hidden] {display:none!important}
+    #bar button:not(.summary) {align-self:flex-start}
     #bar textarea {line-height:19px;padding:4px 6px;font-size:13px}
     textarea {width:100%;padding:5px 7px;font:13px/1.35 system-ui;color:inherit;background:#080f1c;border:1px solid #374b68;border-radius:8px;resize:none}
     button {font:inherit;background:#1e3047;color:inherit;padding:7px 11px;border:0;border-radius:7px;cursor:pointer}

@@ -87,6 +87,10 @@ const fs = require("node:fs");
     await keys.insertText("سطر ثاني");
     assert.equal(await groupInput.inputValue(), "عدّل الاثنين\nسطر ثاني");
     assert.equal(await copied(), initial);
+    for (const icon of await bar.locator("button:visible svg").all()) {
+      const bounds = await icon.boundingBox();
+      assert.ok(bounds.y - position.y < 9 && bounds.x > position.x + position.width - 50);
+    }
     await bar.locator(".pin").click();
     assert.ok(await groupInput.isHidden());
     assert.equal(await copied(), initial);
