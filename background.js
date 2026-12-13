@@ -1,29 +1,33 @@
+importScripts("capture.js");
+
 const RELEASE_API = "https://api.github.com/repos/de4d0t/Vamber-ai/releases/latest";
-const RAW_CONTENT_URL = (tag) => `https://raw.githubusercontent.com/de4d0t/Vamber-ai/${tag}/content.js`;
+
 const RELEASE_CHECK_ALARM = "github-release-check";
 const CHECK_PERIOD_MINUTES = 60;
 const DEFAULT_TITLE = "Vamber AI — UI Context";
-const OTA_SCRIPT_IDS = ["vamber-ota-user", "vamber-ota-main"];
 
 chrome.runtime.onInstalled.addListener(() => {
+  chrome.storage.local.remove(["otaContentScript", "githubUpdate"]);
   scheduleReleaseChecks();
-  restoreOrClearOtaScript().then(() => checkForUpdate());
+  checkForUpdate();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   scheduleReleaseChecks();
-  restoreOrClearOtaScript().then(() => checkForUpdate());
+  checkForUpdate();
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === RELEASE_CHECK_ALARM) checkForUpdate();
+  if (alarm.name === RELEASE_CHECK_ALARM) {
+    checkForUpdate();
+    pruneHistory();
+  }
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "GET_UPDATE_STATUS") {
-    chrome.storage.local.get(["githubUpdate", "otaContentScript"], ({ githubUpdate, otaContentScript }) => {
+    chrome.storage.local.get("githubUpdate", ({ githubUpdate }) => {
       const manifestVersion = chrome.runtime.getManifest().version;
-      const activeVersion = getHigherVersion(manifestVersion, otaContentScript?.version);
       const maxAge = CHECK_PERIOD_MINUTES * 60_000;
       const isStale =
         !githubUpdate?.checkedAt ||
@@ -32,7 +36,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (isStale) {
         checkForUpdate().then(sendResponse);
       } else {
-        sendResponse({ ...githubUpdate, activeVersion });
+        sendResponse(githubUpdate);
       }
     });
     return true;
@@ -43,11 +47,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
-  if (message?.type === "APPLY_GITHUB_UPDATE") {
-    applyGitHubUpdate().then(sendResponse);
-    return true;
-  }
-
   return false;
 });
 
@@ -55,109 +54,8 @@ function scheduleReleaseChecks() {
   chrome.alarms.create(RELEASE_CHECK_ALARM, { periodInMinutes: CHECK_PERIOD_MINUTES });
 }
 
-function getHigherVersion(v1, v2) {
-  return compareVersions(v1, v2) >= 0 ? normalizeVersion(v1) : normalizeVersion(v2);
-}
-
-async function getActiveVersion() {
-  const manifestVersion = chrome.runtime.getManifest().version;
-  const { otaContentScript } = await chrome.storage.local.get("otaContentScript");
-  return getHigherVersion(manifestVersion, otaContentScript?.version);
-}
-
-async function clearOtaUserScripts() {
-  await chrome.storage.local.remove("otaContentScript");
-  if (!chrome.userScripts?.unregister) return;
-  try {
-    const existing = await chrome.userScripts.getScripts({ ids: OTA_SCRIPT_IDS });
-    if (existing.length) {
-      await chrome.userScripts.unregister({ ids: existing.map((s) => s.id) });
-    }
-  } catch {}
-}
-
-async function registerOtaUserScripts(code) {
-  if (!chrome.userScripts?.register || !code) return false;
-  try {
-    const existing = await chrome.userScripts.getScripts({ ids: OTA_SCRIPT_IDS });
-    if (existing.length) {
-      await chrome.userScripts.unregister({ ids: existing.map((s) => s.id) });
-    }
-    await chrome.userScripts.register([
-      {
-        id: "vamber-ota-user",
-        matches: ["http://*/*", "https://*/*"],
-        js: [{ code: `window.__vamberUserScriptWorld = true;\n${code}` }],
-        runAt: "document_idle",
-        allFrames: true,
-        world: "USER_SCRIPT"
-      },
-      {
-        id: "vamber-ota-main",
-        matches: ["http://*/*", "https://*/*"],
-        js: [{ code }],
-        runAt: "document_idle",
-        allFrames: true,
-        world: "MAIN"
-      }
-    ]);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function restoreOrClearOtaScript() {
-  const manifestVersion = chrome.runtime.getManifest().version;
-  const { otaContentScript } = await chrome.storage.local.get("otaContentScript");
-  if (!otaContentScript?.version || compareVersions(otaContentScript.version, manifestVersion) <= 0) {
-    await clearOtaUserScripts();
-    return;
-  }
-  await registerOtaUserScripts(otaContentScript.code);
-}
-
-async function fetchAndStoreOtaScript(tag, latestVersion) {
-  if (!tag) return false;
-  try {
-    const response = await fetch(RAW_CONTENT_URL(tag), { cache: "no-store" });
-    if (!response.ok) return false;
-    const code = await response.text();
-    if (!code || !code.includes("__vamber_probe__")) return false;
-    await chrome.storage.local.set({
-      otaContentScript: { version: latestVersion, tag, code, syncedAt: Date.now() }
-    });
-    await registerOtaUserScripts(code);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function applyGitHubUpdate() {
-  const status = await checkForUpdate();
-  if (!status?.available || !status.tagName) {
-    return { ...status, updatedNow: false };
-  }
-  const synced = await fetchAndStoreOtaScript(status.tagName, status.latestVersion);
-  if (synced) {
-    const updatedStatus = {
-      ...status,
-      available: false,
-      otaSynced: true,
-      updatedNow: true,
-      activeVersion: status.latestVersion,
-      checkedAt: Date.now()
-    };
-    await saveUpdateStatus(updatedStatus);
-    return updatedStatus;
-  }
-  return { ...status, updatedNow: false };
-}
-
 async function checkForUpdate() {
   const manifestVersion = chrome.runtime.getManifest().version;
-  const activeVersion = await getActiveVersion();
   try {
     const response = await fetch(RELEASE_API, {
       headers: { Accept: "application/vnd.github+json" },
@@ -169,7 +67,6 @@ async function checkForUpdate() {
         status: "none",
         available: false,
         manifestVersion,
-        activeVersion,
         checkedAt: Date.now()
       };
       await saveUpdateStatus(result);
@@ -178,22 +75,16 @@ async function checkForUpdate() {
     if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
 
     const release = await response.json();
+    if (!/^v\d+\.\d+\.\d+$/.test(release.tag_name)) throw new Error("Invalid release tag");
     const latestVersion = normalizeVersion(release.tag_name);
-    const available = compareVersions(latestVersion, activeVersion) > 0;
-    const zipAsset = Array.isArray(release.assets)
-      ? release.assets.find((asset) => asset.name?.endsWith(".zip") && asset.browser_download_url) || release.assets[0]
-      : null;
-    const downloadUrl =
-      zipAsset?.browser_download_url ||
-      (release.tag_name
-        ? `https://github.com/de4d0t/Vamber-ai/releases/download/${release.tag_name}/vamber-ai-${release.tag_name}.zip`
-        : release.html_url);
+    const available = compareVersions(latestVersion, manifestVersion) > 0;
+    const zipName = `vamber-ai-${release.tag_name}.zip`;
+    const downloadUrl = release.assets?.find(asset => asset.name === zipName)?.browser_download_url;
 
     const result = {
       status: "checked",
       available,
       manifestVersion,
-      activeVersion,
       latestVersion,
       tagName: release.tag_name || `v${latestVersion}`,
       releaseUrl: release.html_url,
@@ -206,15 +97,14 @@ async function checkForUpdate() {
   } catch (error) {
     const previous = await chrome.storage.local.get("githubUpdate");
     const cached = previous.githubUpdate;
-    if (cached?.available && compareVersions(cached.latestVersion, activeVersion) > 0) {
+    if (cached?.manifestVersion === manifestVersion && cached.available && compareVersions(cached.latestVersion, manifestVersion) > 0) {
       await updateBadge(cached);
-      return { ...cached, activeVersion };
+      return { ...cached, manifestVersion };
     }
     const result = {
       status: "error",
       available: false,
       manifestVersion,
-      activeVersion,
       message: "Could not reach GitHub. Try again later.",
       checkedAt: Date.now()
     };
@@ -252,4 +142,10 @@ function compareVersions(left, right) {
     if (difference !== 0) return Math.sign(difference);
   }
   return 0;
+}
+
+async function pruneHistory() {
+  const { historyDays = 0, historyItems = [] } = await chrome.storage.local.get(["historyDays", "historyItems"]);
+  const fresh = historyItems.filter(entry => Date.now() - entry.time < historyDays * 86400000);
+  if (fresh.length !== historyItems.length) await chrome.storage.local.set({ historyItems: fresh });
 }

@@ -8,34 +8,44 @@ Pick an element on a live webpage and copy focused, AI-ready UI context to your 
 
 ![Vamber AI Demo](demo.gif)
 
-## Features
+## Install and update
 
-- **Shift + Left Click**: Instantly copy structured, token-efficient UI context (page route, viewport breakpoint & theme, React/Vue/Svelte component, usage-site source file, component props, clean CSS selector, and current computed styles).
-- **Shift + D + Left Click**: Hold `Shift + D` and left-click an element to copy its context pre-filled with a clean, AI-ready instruction to remove the element and clean up unused code.
-- **Shift + F + Left Click**: Hold `Shift + F` and left-click an element to copy its context pre-filled with an instruction to trace and fix its event handlers, state, and logic.
-- **Shift + A + Left Click**: Hold `Shift + A` and left-click elements to build a numbered multi-element clipboard payload (`Element 1`, `Element 2`…) with persistent green outlines until cleared with `Shift + R`.
-- **Live Hover Preview**: Hold **Shift** to outline elements in green before selecting (`Esc` to dismiss, `Shift + R` to clear multi-element selection).
-- **Compact & Detailed Modes**: Toggle between lightweight context and full DOM/attribute details.
-- **Visual Feedback**: Immediate flash and toast notification upon copying to clipboard.
-- **Update Alerts & Auto-Sync**: Automatic toolbar badge notification, OTA `content.js` sync from GitHub, and an in-popup **Reload** button.
+Download the ZIP from [GitHub Releases](https://github.com/de4d0t/Vamber-ai/releases/latest), extract it and use **Developer mode → Load unpacked** at `chrome://extensions`. Pin Vamber AI. No build is needed.
 
-## Install in Chrome
+The cyan **NEW** badge compares the installed manifest with GitHub every hour. Click the download icon to get the complete ZIP, replace the files in your unpacked folder, reload the extension in Chrome, then refresh existing tabs. The extension no longer downloads executable scripts or needs userScripts access.
 
-Vamber AI is a plain Manifest V3 extension and does not need a build step.
+## Shortcuts and sites
 
-1. Download or clone this repository and extract it if needed.
-2. Open `chrome://extensions` in Chrome.
-3. Turn on **Developer mode**.
-4. Select **Load unpacked** and choose the extension folder.
-5. Pin Vamber AI from Chrome's Extensions menu for quick access.
+Open **Shortcuts & history** in the popup to replace Shift with Alt, Ctrl, Meta or a combination. Set individual letters to Off to disable them. Save to apply immediately. Keys use physical positions on the keyboard. Some browser or OS shortcuts take precedence. Use **Pause on** in the popup to leave all shortcuts to the current hostname, including embedded frames. Pauses are local. Shortcuts and detail mode sync with Chrome.
 
-To load a newer downloaded version, replace the extension files and click the **Reload** icon right inside the Vamber AI popup.
+| Default | Action |
+| --- | --- |
+| Shift + Click | Copy context |
+| Shift + E + Click | Write a task, Enter to copy, Shift + Enter for a new line |
+| Shift + A + Click | Toggle an element in the selection. Keep holding both keys for multiple clicks |
+| Shift + R | Clear selection without changing clipboard contents |
+| Shift + D / F + Click | Delete or fix task |
+| Shift + M / C + Click | Mobile layout or redesign task |
+| Shift + S + Click | Copy visible element image and text together |
+| Hold Shift + arrows | Move to parent, first child or siblings |
+| Shift + Enter | Copy highlighted element |
+| Escape | Close task editor or dismiss preview |
 
-## Use it
+Hold the activation key to see dimensions and available component/source information. The selection toolbar shows character count, Undo, Edit task, Copy and Clear. Removing the final selection leaves the previous clipboard contents intact.
 
-1. Hold **Shift** and move the pointer over the target to preview it.
-2. Keep holding **Shift** and left-click to copy the context (replacing `Task: [ __________ ]` with your requested change)—or hold **Shift + D** and left-click to automatically fill `Task:` with a ready-made instruction to remove the element and clean up unused code.
-3. Choose **Compact** or **Detailed** in the popup to control how much context is copied.
+For screenshots, open the popup once on the current tab to grant activeTab access. Use the main HTTPS page at normal pinch zoom. Only the visible rectangle is captured, including anything overlapping it. Pasting apps choose which clipboard format they accept. Screenshots may contain private information.
+
+## Context and privacy
+
+Choose Minimal for source and selector, Compact for general use, Detailed for filtered HTML, Design for visual metrics or Debug for state and available DOM event properties. Framework event handlers may not be visible. Form values, editable text and URL queries/fragments are filtered from common paths. Always review output before sharing.
+
+Local history is off by default. Enable it under **Shortcuts & history** for up to 20 recent distinct text copies, searchable and removable. Retain entries for 1, 7 or 30 days. Expiry runs hourly and when opening history. Images, incognito copies and texts over 100,000 characters are excluded. Disabling clears the history.
+
+## Testing
+
+With Chrome and Node installed, run `npm ci` and `node tests/browser.cjs`. The browser test uses a local fixture with simulated extension storage and clipboard APIs.
+
+For the unpacked extension test, run `node node_modules/playwright-core/cli.js install chromium --no-shell` then `node tests/extension.cjs`. This uses a temporary Chrome for Testing profile and writes sample text to the clipboard.
 
 ### What the agent receives
 
@@ -75,4 +85,4 @@ Designed and developed by **Ahmed Al-jaberi**.
 
 ## License
 
-This project is open-source under the [MIT License](LICENSE).
+This project is open-source under the MIT License.

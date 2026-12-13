@@ -2,18 +2,17 @@
   "manifest_version": 3,
   "name": "Vamber AI — UI Context",
   "short_name": "Vamber AI",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "description": "Inspect webpage elements and copy focused, AI-ready context.",
   "author": "Vamber AI",
   "permissions": [
     "clipboardWrite",
     "storage",
     "alarms",
-    "userScripts"
+    "activeTab"
   ],
   "host_permissions": [
-    "http://*/*",
-    "https://*/*"
+    "https://api.github.com/*"
   ],
   "icons": {
     "16": "icons/icon16.png",
@@ -21,6 +20,7 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
+  "options_page": "options.html",
   "action": {
     "default_title": "Vamber AI — UI Context",
     "default_popup": "popup.html",
@@ -41,7 +41,7 @@
         "https://*/*"
       ],
       "js": [
-        "content.js"
+        "shortcuts.js", "inspector-ui.js", "content.js"
       ],
       "run_at": "document_idle",
       "all_frames": true
@@ -52,7 +52,7 @@
         "https://*/*"
       ],
       "js": [
-        "content.js"
+        "probe.js"
       ],
       "run_at": "document_idle",
       "all_frames": true,

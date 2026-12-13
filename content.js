@@ -1,27 +1,7 @@
 (() => {
   "use strict";
 
-  const SCRIPT_VERSION = "1.9.2";
-  const PROBE_EVENT = "__vamber_probe__";
   const PROBE_ATTR = "data-vamber-probe";
-  const SUPERSEDE_EVENT = "__vamber_supersede__";
-  const VERSION_ATTR = "data-vamber-version";
-  const DETAIL_ATTR = "data-vamber-detail";
-  const IS_EXTENSION_WORLD = typeof chrome !== "undefined" && Boolean(chrome.runtime?.id);
-
-  const NOISE_COMPONENTS = new Set([
-    "Fragment", "Suspense", "StrictMode", "Profiler", "ErrorBoundary",
-    "Provider", "Consumer", "Context", "ForwardRef", "Memo",
-    "Primitive", "Slot", "Slottable", "Presence", "Portal",
-    "Collection", "CollectionSlot", "CollectionItemSlot",
-    "DismissableLayer", "DismissableLayerBranch", "FocusScope", "FocusGuards",
-    "Popper", "PopperAnchor", "PopperContent", "RovingFocusGroup", "RovingFocusGroupItem",
-    "InnerLayoutRouter", "OuterLayoutRouter", "RedirectErrorBoundary", "RedirectBoundary",
-    "NotFoundErrorBoundary", "NotFoundBoundary", "LoadingBoundary", "ErrorBoundaryHandler",
-    "ScrollAndFocusHandler", "RenderFromTemplateContext", "HotReload",
-    "AppRouter", "ServerRoot", "Root", "Head", "Html", "Body", "Router", "Routes", "Route"
-  ]);
-
   const GENERIC_UTILITY_CLASSES = new Set([
     "flex", "inline-flex", "grid", "inline-grid", "block", "inline-block", "inline", "hidden", "contents",
     "relative", "absolute", "fixed", "sticky", "static", "isolate",
@@ -39,345 +19,47 @@
     "g", "use", "defs", "stop", "clippath", "mask", "tspan", "lineargradient", "radialgradient", "title", "desc"
   ]);
 
-  function compareVer(left, right) {
-    const a = String(left || "0").replace(/^v/i, "").split(".").map((n) => Number.parseInt(n, 10) || 0);
-    const b = String(right || "0").replace(/^v/i, "").split(".").map((n) => Number.parseInt(n, 10) || 0);
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      const diff = (a[i] || 0) - (b[i] || 0);
-      if (diff !== 0) return Math.sign(diff);
-    }
-    return 0;
-  }
-
-  function cleanSourcePath(rawFile, lineNumber) {
-    if (!rawFile || typeof rawFile !== "string") return "";
-    let file = rawFile
-      .replace(/^rsc:\/\/[^/]+\/[^/]+\//i, "")
-      .replace(/^(webpack-internal:\/\/\/|vite:\/\/\/|file:\/\/\/|https?:\/\/[^/]+\/)/i, "")
-      .replace(/^(\(\w+-pages-browser\)\/|\.\.?\/)+/, "")
-      .replace(/^\/@fs\//, "")
-      .split("?")[0]
-      .split("#")[0]
-      .replace(/\\/g, "/")
-      .trim();
-
-    if (!file || /(^|\/)(node_modules|\.next|\.nuxt|\.svelte-kit|\.vite|dist|build|chunks)\//i.test(file)) {
-      return "";
-    }
-    const parts = file.split("/").filter(Boolean);
-    const srcIdx = parts.findIndex((p) => /^(src|app|pages|components|views|lib|modules|features)$/i.test(p));
-    const trimmed = srcIdx !== -1 ? parts.slice(srcIdx).join("/") : parts.slice(-4).join("/");
-    return lineNumber ? `${trimmed}:${lineNumber}` : trimmed;
-  }
-
-  function parseStackSource(stack) {
-    if (!stack || typeof stack !== "string") return "";
-    for (const line of stack.split("\n")) {
-      const match = line.match(/(?:https?:\/\/[^/\s]+\/|webpack-internal:\/\/\/|\/@fs\/)?([^\s():?]+\.(?:tsx|ts|jsx|js|vue|svelte))(?:\?[^\s:)]*)?:(\d+)(?::\d+)?/i);
-      if (match) {
-        // Stack frames point at the transpiled module, so the line is only approximate ("~").
-        const cleaned = cleanSourcePath(match[1], match[2] ? `~${match[2]}` : "");
-        if (cleaned) return cleaned;
-      }
-    }
-    return "";
-  }
-
-  // Shared UI-kit folders (shadcn `components/ui`, design systems...). An element defined there is
-  // rarely what the user wants to edit; the call site that renders it is.
-  const PRIMITIVE_PATH = /(^|\/)(ui|primitives?|design-system|atoms)\//i;
-  const sourceFile = (source) => String(source || "").replace(/:~?\d+$/, "");
-
-  function pushSource(list, source) {
-    if (!source) return;
-    if (list.length && sourceFile(list[list.length - 1]) === sourceFile(source)) return;
-    list.push(source);
-  }
-
-  // `list` is ordered innermost-first: [where the DOM node is written, where its owner is used, ...]
-  function pickSources(list) {
-    if (!list.length) return { source: "" };
-    const first = list[0];
-    if (PRIMITIVE_PATH.test(sourceFile(first))) {
-      const usage = list.find((s) => !PRIMITIVE_PATH.test(sourceFile(s)));
-      if (usage) return { source: usage, definedIn: first };
-    }
-    return { source: first, usedIn: list[1] || "" };
-  }
-
-  const SKIP_PROP = /^(children|className|class|style|key|ref|as|asChild|id|tabIndex|dangerouslySetInnerHTML|on[A-Z].*|aria-.*|data-.*|render[A-Z]?.*)$/;
-  const SENSITIVE_PROP = /password|token|secret|apikey/i;
-
-  function formatProps(name, props) {
-    if (!name || !props || typeof props !== "object") return null;
-    const out = [];
-    try {
-      for (const key of Object.keys(props)) {
-        if (out.length >= 6) break;
-        if (SKIP_PROP.test(key) || SENSITIVE_PROP.test(key)) continue;
-        const value = props[key];
-        if (typeof value === "string") {
-          const text = value.trim();
-          if (!text || text.length > 40 || /[\n\r]/.test(text)) continue;
-          out.push(`${key}="${text.replace(/"/g, "\\\"")}"`);
-        } else if (typeof value === "number" && Number.isFinite(value)) {
-          out.push(`${key}={${value}}`);
-        } else if (value === true) {
-          out.push(key);
-        }
-      }
-    } catch {}
-    return out.length ? { name, text: out.join(" ") } : null;
-  }
-
-  function normalizeComponentName(rawName) {
-    if (!rawName || typeof rawName !== "string") return "";
-    let name = rawName.trim();
-    const wrapperMatch = name.match(/^(?:ForwardRef|Memo|Context\.Provider|Styled)\(([^)]+)\)$/);
-    if (wrapperMatch) name = wrapperMatch[1].trim();
-    name = name.replace(/\$.*$/, "");
-    if (
-      name.length <= 1 ||
-      /^[a-z]/.test(name) ||
-      /^_?[A-Z0-9]{1,2}$/.test(name) ||
-      NOISE_COMPONENTS.has(name) ||
-      /(Provider|Context|Boundary|Slot|Portal|Presence|Fragment)$/.test(name)
-    ) {
-      return "";
-    }
-    return name;
-  }
-
-  function getReactTypeName(type) {
-    if (!type) return "";
-    if (typeof type === "function") return type.displayName || type.name || "";
-    if (typeof type === "object") {
-      return (
-        type.displayName ||
-        type.name ||
-        type.render?.displayName ||
-        type.render?.name ||
-        type.type?.displayName ||
-        type.type?.name ||
-        ""
-      );
-    }
-    return "";
-  }
-
-  function extractFrameworkMetadata(element) {
-    if (!element || element.nodeType !== Node.ELEMENT_NODE) return null;
-
-    // 1. React (16–19)
-    let fiber = null;
-    for (let el = element, depth = 0; el && depth < 4; el = el.parentElement, depth++) {
-      const key = Object.keys(el).find(
-        (k) => k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$")
-      );
-      if (key && el[key]) {
-        fiber = el[key];
-        break;
-      }
-    }
-
-    if (fiber) {
-      const sourceOf = (f) => {
-        const dbg = f._debugSource;
-        if (dbg?.fileName) {
-          const cleaned = cleanSourcePath(dbg.fileName, dbg.lineNumber);
-          if (cleaned) return cleaned;
-        }
-        return f._debugStack?.stack ? parseStackSource(f._debugStack.stack) : "";
-      };
-
-      const collectFromChain = (startFiber, stepKey) => {
-        const names = [];
-        const seen = new Set();
-        const sources = [];
-        let props = null;
-        for (
-          let curr = startFiber, steps = 0;
-          curr && steps < 35 && (names.length < 5 || sources.length < 4);
-          curr = curr[stepKey], steps++
-        ) {
-          if (sources.length < 4) pushSource(sources, sourceOf(curr));
-          if (names.length < 5) {
-            const clean = normalizeComponentName(getReactTypeName(curr.type));
-            if (clean && !seen.has(clean)) {
-              if (!names.length) props = formatProps(clean, curr.memoizedProps);
-              names.push(clean);
-              seen.add(clean);
-            }
-          }
-        }
-        return { names: names.reverse(), sources, props };
-      };
-
-      const ownerResult = collectFromChain(fiber, "_debugOwner");
-      const returnResult = ownerResult.names.length < 2 || !ownerResult.sources.length
-        ? collectFromChain(fiber, "return")
-        : null;
-      const useReturn = Boolean(returnResult && returnResult.names.length > ownerResult.names.length);
-      const finalNames = useReturn ? returnResult.names : ownerResult.names;
-      const finalProps = useReturn ? returnResult.props : ownerResult.props;
-      const finalSources = ownerResult.sources.length ? ownerResult.sources : (returnResult?.sources || []);
-
-      if (finalNames.length || finalSources.length) {
-        return {
-          component: finalNames.slice(-4).join(" > "),
-          ...pickSources(finalSources),
-          props: finalProps
-        };
-      }
-    }
-
-    // 2. Vue 3 & Vue 2
-    for (let el = element, depth = 0; el && depth < 5; el = el.parentElement, depth++) {
-      if (el.__vueParentComponent) {
-        const names = [];
-        const seen = new Set();
-        const sources = [];
-        let props = null;
-        for (
-          let comp = el.__vueParentComponent, steps = 0;
-          comp && steps < 15 && (names.length < 4 || sources.length < 4);
-          comp = comp.parent, steps++
-        ) {
-          const file = comp.type?.__file || "";
-          if (sources.length < 4) pushSource(sources, cleanSourcePath(file));
-          const rawName = comp.type?.__name || comp.type?.name || (file ? file.split("/").pop().replace(/\.vue$/i, "") : "");
-          if (names.length < 4 && rawName && !seen.has(rawName) && !/^(Transition|KeepAlive|Teleport|Suspense|RouterView|RouterLink)$/.test(rawName)) {
-            if (!names.length) props = formatProps(rawName, comp.props);
-            names.push(rawName);
-            seen.add(rawName);
-          }
-        }
-        names.reverse();
-        if (names.length || sources.length) {
-          return { component: names.join(" > "), ...pickSources(sources), props };
-        }
-      }
-
-      if (el.__vue__) {
-        const vm = el.__vue__;
-        const file = vm.$options?.__file || "";
-        const name = vm.$options?.name || vm.$options?._componentTag || "";
-        const source = cleanSourcePath(file);
-        if (name || source) return { component: name, source };
-      }
-
-      // 3. Svelte
-      if (el.__svelte_meta?.loc) {
-        const { file, line } = el.__svelte_meta.loc;
-        const source = cleanSourcePath(file, line);
-        const name = file ? file.split("/").pop().replace(/\.svelte$/i, "") : "";
-        if (name || source) return { component: name, source };
-      }
-    }
-
-    // 4. Angular (dev mode)
-    try {
-      if (typeof window !== "undefined" && window.ng) {
-        const comp = window.ng.getOwningComponent?.(element) || window.ng.getComponent?.(element);
-        const name = comp?.constructor?.name?.replace(/^_/, "");
-        if (name) return { component: name, source: "" };
-      }
-    } catch {}
-
-    return null;
-  }
-
-  // In MAIN world (where window === window.top's page context and no extension runtime exists):
-  // Only attach the synchronous probe responder unless running as an OTA USER_SCRIPT.
-  const isMainPageWorld = !IS_EXTENSION_WORLD && (() => {
-    try {
-      // Detect if we are in MAIN world vs USER_SCRIPT isolated world:
-      // MAIN world shares expando properties on document.documentElement with inline script / page context
-      return !window.__vamberUserScriptWorld;
-    } catch {
-      return true;
-    }
-  })();
-
-  if (isMainPageWorld) {
-    window.__vamberProbeAbort?.abort();
-    const probeAbort = new AbortController();
-    window.__vamberProbeAbort = probeAbort;
-    document.addEventListener(
-      PROBE_EVENT,
-      (event) => {
-        const target = event.composedPath?.().find((n) => n instanceof Element) ||
-          (event.target instanceof Element ? event.target : null);
-        if (!target) return;
-        try {
-          const meta = extractFrameworkMetadata(target);
-          if (meta) target.setAttribute(PROBE_ATTR, JSON.stringify(meta));
-        } catch {}
-      },
-      { capture: true, signal: probeAbort.signal }
-    );
-    return;
-  }
-
-  const DEFAULTS = { detail: "compact" };
   const FLASH_MS = 500;
   const SELECT_COLOR = "#22c55e";
   const DELETE_TASK_TEXT =
     "Remove this element from the UI. Delete its JSX/HTML node in the source component and clean up any props, state, handlers, imports, or styles that become unused as a result, without breaking sibling layout.";
   const FIX_TASK_TEXT =
     "Debug and fix this element's behavior. Trace its event handlers (onClick/onSubmit/onChange), state updates, props, and any related async/API calls in the source component to resolve why it is not working as expected.";
-  let settings = {
-    detail: document.documentElement?.getAttribute(DETAIL_ATTR) || DEFAULTS.detail
-  };
+  const ui = createInspectorUI();
+  const settings = { detail: "compact", shortcuts: VamberKeys.defaults };
   let hoveredElement = null;
   let hoverOverlay = null;
   let activeActionKey = "";
   let copiedBatch = [];
-  let batchIndicators = [];
+  let batchTask = "";
   let pointer = { x: 0, y: 0 };
   let lastCandidateRefresh = 0;
   let transparentCandidates = [];
+  let paused = true;
+  let enabled = false;
+  let frame = 0;
+  let subtitle = "";
+  let revision = 0;
+  const ancestors = location.ancestorOrigins;
+  const topOrigin = ancestors?.[ancestors.length - 1];
+  const pauseKey = "paused:" + (topOrigin && topOrigin !== "null" ? new URL(topOrigin).hostname : location.hostname);
 
-  if (typeof chrome !== "undefined" && chrome.storage?.sync) {
-    chrome.storage.sync.get(DEFAULTS, (saved) => {
-      settings = { ...DEFAULTS, ...saved };
-      document.documentElement?.setAttribute(DETAIL_ATTR, settings.detail);
-    });
-    chrome.storage.onChanged?.addListener((changes, area) => {
-      if (area !== "sync") return;
-      if (changes.detail) {
-        settings.detail = changes.detail.newValue || DEFAULTS.detail;
-        document.documentElement?.setAttribute(DETAIL_ATTR, settings.detail);
-      }
-    });
-  }
-
-  // If a newer OTA version of Vamber AI is already active on this page, let it handle UI events.
-  const activeVersion = document.documentElement?.getAttribute(VERSION_ATTR);
-  if (activeVersion && compareVer(activeVersion, SCRIPT_VERSION) > 0) {
-    return;
-  }
-
-  window.__vamberUiAbort?.abort();
-  const uiAbort = new AbortController();
-  window.__vamberUiAbort = uiAbort;
-  const { signal } = uiAbort;
-
-  document.documentElement?.setAttribute(VERSION_ATTR, SCRIPT_VERSION);
-  document.dispatchEvent(new CustomEvent(SUPERSEDE_EVENT, { detail: SCRIPT_VERSION }));
-
-  document.addEventListener(
-    SUPERSEDE_EVENT,
-    () => {
-      const currentActive = document.documentElement?.getAttribute(VERSION_ATTR);
-      if (currentActive && compareVer(currentActive, SCRIPT_VERSION) > 0) {
-        clearHover();
-        clearBatch();
-        uiAbort.abort();
-      }
-    },
-    { signal }
-  );
+  chrome.storage.sync.get(settings).then(saved => {
+    Object.assign(settings, saved);
+    enabled = true;
+  });
+  chrome.storage.local.get(pauseKey).then(saved => { paused = Boolean(saved[pauseKey]); });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[pauseKey]) {
+      paused = Boolean(changes[pauseKey].newValue);
+    } else if (area === "sync" && (changes.shortcuts || changes.detail)) {
+      if (changes.shortcuts) settings.shortcuts = changes.shortcuts.newValue || VamberKeys.defaults;
+      if (changes.detail) settings.detail = changes.detail.newValue || "compact";
+    } else return;
+    activeActionKey = "";
+    clearHover();
+    clearBatch();
+  });
 
   function shorten(value, limit) {
     const normalized = String(value || "").replace(/\s+/g, " ").trim();
@@ -395,7 +77,7 @@
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     for (let text = walker.nextNode(); text && length < limit; text = walker.nextNode()) {
       const value = text.nodeValue?.trim();
-      if (!value || text.parentElement?.closest("script, style, noscript, template")) continue;
+      if (!value || text.parentElement?.closest("script, style, noscript, template, textarea, [contenteditable]:not([contenteditable=false])")) continue;
       parts.push(value);
       length += value.length + 1;
     }
@@ -549,8 +231,6 @@
   }
 
   function getFrameworkMetadata(element) {
-    const direct = extractFrameworkMetadata(element);
-    if (direct) return direct;
     try {
       element.dispatchEvent(new CustomEvent(PROBE_EVENT, { bubbles: true, composed: true }));
       const raw = element.getAttribute(PROBE_ATTR);
@@ -696,7 +376,7 @@
 
     if (element instanceof HTMLAnchorElement && element.getAttribute("href")) {
       const rawHref = element.getAttribute("href").trim();
-      if (rawHref && !rawHref.startsWith("javascript:") && rawHref.length <= 80) {
+      if (rawHref && !/[?#@]|^[a-z]+:/i.test(rawHref) && rawHref.length <= 80) {
         const selector = `a[href=${cssString(rawHref)}]`;
         if (isUnique(selector)) return selector;
       }
@@ -787,35 +467,22 @@
   }
 
   function cleanHtmlSnippet(target, isSameElement) {
+    if (target.closest("[contenteditable]:not([contenteditable=false])")) return "[editable]";
     const clone = target.cloneNode(true);
-    if (isSameElement) clone.removeAttribute("class");
-    clone.removeAttribute("style");
-    clone.removeAttribute(PROBE_ATTR);
-
-    for (const svg of clone.querySelectorAll("svg")) {
-      svg.innerHTML = "…";
-      svg.removeAttribute("style");
-      svg.removeAttribute("xmlns");
-      svg.removeAttribute("viewBox");
-    }
-    if (clone.tagName?.toLowerCase() === "svg") {
-      clone.innerHTML = "…";
-      clone.removeAttribute("xmlns");
-      clone.removeAttribute("viewBox");
-    }
-
-    for (const node of clone.querySelectorAll("*")) {
-      node.removeAttribute("style");
+    for (const node of [clone, ...clone.querySelectorAll("*")]) {
+      if (node.matches("textarea, [contenteditable]:not([contenteditable=false]), script, style")) node.textContent = "";
       for (const attr of Array.from(node.attributes)) {
-        if (attr.name.startsWith("data-v-") || attr.value.startsWith("data:")) {
+        if (!/^(class|id|role|name|title|type|alt|placeholder|aria-label|data-testid|data-slot|disabled|for)$/i.test(attr.name)) {
           node.removeAttribute(attr.name);
         }
       }
-      if (node.classList.length > 3) {
-        node.setAttribute("class", Array.from(node.classList).slice(0, 3).join(" "));
-      }
     }
-
+    if (isSameElement) clone.removeAttribute("class");
+    for (const svg of clone.querySelectorAll("svg")) svg.textContent = "…";
+    if (clone.localName === "svg") clone.textContent = "…";
+    for (const node of clone.querySelectorAll("[class]")) {
+      if (node.classList.length > 3) node.setAttribute("class", Array.from(node.classList).slice(0, 3).join(" "));
+    }
     if (clone.children.length > 5) {
       while (clone.children.length > 4) {
         clone.lastElementChild.remove();
@@ -838,8 +505,8 @@
   }
 
   function getElementContext(element, taskText = "[ __________ ]") {
-    const currentDetail = document.documentElement?.getAttribute(DETAIL_ATTR) || settings.detail;
-    const isDetailed = currentDetail === "detailed";
+    const currentDetail = settings.detail;
+    const isDetailed = ["detailed", "design", "debug"].includes(currentDetail);
     const tag = element.tagName.toLowerCase();
     const selector = getUniqueSelector(element);
 
@@ -866,7 +533,7 @@
       `Task: ${taskText}`
     ];
 
-    const routePath = `${location.pathname || "/"}${location.hash && location.hash.length < 40 ? location.hash : ""}`;
+    const routePath = location.pathname || "/";
     const pageParts = [`- Page: \`${routePath}\``, `Viewport: ${describeViewport()}`];
     const theme = detectTheme();
     if (theme) pageParts.push(`Theme: ${theme}`);
@@ -882,6 +549,12 @@
       lines.push(`- Component: ${fw.component} (${section})`);
     } else if (fw?.component) {
       lines.push(`- Component: ${fw.component}`);
+    }
+    if (currentDetail === "minimal") return [...lines, "- Selector: `" + selector + "`"].join("\n");
+    if (currentDetail === "debug") {
+      const events = ["click", "input", "change", "submit", "keydown", "focus"].filter(name => typeof element["on" + name] === "function");
+      lines.push("- State: " + (element.matches(":focus") ? "focused" : "unfocused") + (element.matches(":disabled") ? ", disabled" : ""));
+      if (events.length) lines.push("- DOM event properties: " + events.join(", "));
     }
     if (fw?.props?.name && fw.props.text) {
       lines.push(`- Props (${fw.props.name}): ${fw.props.text}`);
@@ -932,7 +605,7 @@
     if (linkEl?.href) {
       try {
         const url = new URL(linkEl.href, location.origin);
-        const hrefVal = url.origin === location.origin ? `${url.pathname}${url.search}${url.hash}` : url.href;
+        const hrefVal = /^https?:$/.test(url.protocol) ? (url.origin === location.origin ? "" : url.origin) + url.pathname : "";
         if (hrefVal && !selector.includes(hrefVal)) {
           attributes.push(`href="${shorten(hrefVal, 80)}"`);
         }
@@ -981,6 +654,7 @@
       ].filter(Boolean);
       lines.push(`- Layout: ${metrics.join(" | ")}`);
 
+      if (currentDetail !== "detailed") return lines.join("\n");
       const htmlTarget = isInsideInteractive ? interactive : element;
       const htmlPrefix = isInsideInteractive ? "Parent HTML" : "HTML";
       lines.push(`- ${htmlPrefix}: \`${cleanHtmlSnippet(htmlTarget, htmlTarget === element)}\``);
@@ -1004,9 +678,9 @@
     if (underlying.tagName !== "CANVAS" && baseArea < 120000) return null;
 
     const now = performance.now();
-    if (!lastCandidateRefresh || now - lastCandidateRefresh > 500) {
+    if (!lastCandidateRefresh || now - lastCandidateRefresh > 2000) {
       transparentCandidates = [];
-      for (const element of document.querySelectorAll("*")) {
+      for (const element of document.querySelectorAll("[style*=pointer-events], [class*=pointer-events-none], [class*=overlay i], [class*=layer i], canvas, svg")) {
         if (element.tagName.startsWith("VAMBER-AI-")) continue;
         const style = getComputedStyle(element);
         if (style.pointerEvents !== "none" || style.display === "none" || style.visibility === "hidden") continue;
@@ -1062,9 +736,11 @@
     textarea.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
     document.documentElement.appendChild(textarea);
     textarea.select();
-    const copied = document.execCommand("copy");
-    textarea.remove();
-    if (!copied) throw new Error("Clipboard copy command was rejected");
+    try {
+      if (!document.execCommand("copy")) throw new Error("Clipboard copy command was rejected");
+    } finally {
+      textarea.remove();
+    }
   }
 
   function placeIndicator(indicator, element) {
@@ -1123,20 +799,10 @@
     toast.querySelector(".title").textContent = success ? (customTitle || "Copied to clipboard") : "Copy failed";
     toast.querySelector(".message").textContent = success
       ? (customMessage || "Element context is ready to paste.")
-      : "Clipboard access was blocked.";
+      : (customMessage || "Clipboard access was blocked.");
     toast.classList.add("visible");
     window.clearTimeout(host._hideTimer);
     host._hideTimer = window.setTimeout(() => toast.classList.remove("visible"), 2100);
-  }
-
-  function getActionKey(event) {
-    const code = event.code || "";
-    if (code === "KeyD") return "d";
-    if (code === "KeyF") return "f";
-    if (code === "KeyA") return "a";
-    const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
-    if (key === "d" || key === "f" || key === "a") return key;
-    return "";
   }
 
   function isEditableTarget(node) {
@@ -1146,213 +812,211 @@
   }
 
   function clearHover() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    ui.hideTip();
     hoverOverlay?.remove();
     hoverOverlay = null;
     hoveredElement = null;
   }
 
   function clearBatch() {
-    for (const item of batchIndicators) {
-      item.indicator?.remove();
-    }
-    batchIndicators = [];
+    revision++;
+    ui.close();
+    for (const item of copiedBatch) item.indicator.remove();
     copiedBatch = [];
+    batchTask = "";
+    ui.batch(0);
   }
 
   function showHover(element) {
+    if (!element?.isConnected) return clearHover();
     if (element !== hoveredElement) {
       clearHover();
       hoveredElement = element;
       hoverOverlay = createIndicator(element, SELECT_COLOR, 1);
-    } else if (hoverOverlay) {
-      placeIndicator(hoverOverlay, element);
-    }
+      const meta = getFrameworkMetadata(element);
+      subtitle = shorten([meta?.component, meta?.source].filter(Boolean).join(" · "), 95);
+    } else placeIndicator(hoverOverlay, element);
+    ui.preview(element, subtitle);
   }
 
   function refreshIndicators() {
-    if (hoverOverlay && hoveredElement) placeIndicator(hoverOverlay, hoveredElement);
-    for (const item of batchIndicators) {
-      if (item.element?.isConnected && item.indicator) {
-        placeIndicator(item.indicator, item.element);
-      } else {
-        item.indicator?.remove();
-      }
+    if (hoveredElement) showHover(hoveredElement);
+    for (const item of copiedBatch) {
+      item.indicator.style.visibility = item.element.isConnected ? "visible" : "hidden";
+      if (item.element.isConnected) placeIndicator(item.indicator, item.element);
     }
   }
 
-  function resolvePointerTarget() {
-    if (hoveredElement?.isConnected) return hoveredElement;
-    const raw = document.elementFromPoint(pointer.x, pointer.y);
+  function resolvePointerTarget(raw = document.elementFromPoint(pointer.x, pointer.y)) {
     const element = resolveTargetElement(raw);
     if (!element) return null;
-    const overlay = findTransparentOverlay(pointer.x, pointer.y, element);
-    return resolveTargetElement(overlay || element);
+    return resolveTargetElement(findTransparentOverlay(pointer.x, pointer.y, element) || element);
   }
 
-  function parseContextEntry(rawContext, taskText) {
-    const lines = rawContext.split("\n");
-    const headerTarget = (lines[0] || "").replace(/^## Element:\s*/, "");
-    const bodyLines = lines.slice(2);
-    const pageLine = bodyLines[0]?.startsWith("- Page:") ? bodyLines[0] : "";
-    const detailLines = pageLine ? bodyLines.slice(1) : bodyLines;
-    return { rawContext, headerTarget, pageLine, detailLines, taskText };
+  const placeholder = "[ __________ ]";
+  let copying = false;
+  async function remember(text) {
+    if (chrome.extension?.inIncognitoContext || text.length > 100000) return;
+    const { historyDays = 0, historyItems = [] } = await chrome.storage.local.get(["historyDays", "historyItems"]);
+    if (!historyDays) return;
+    const items = historyItems.filter(item => Date.now() - item.time < historyDays * 86400000 && item.text !== text);
+    await chrome.storage.local.set({historyItems: [{time: Date.now(), text}, ...items.slice(0, 19)]});
   }
 
-  function formatBatchContext(batch) {
-    const firstPage = batch[0]?.pageLine || "";
-    const blocks = ["Task: [ __________ ]"];
-    batch.forEach((entry, idx) => {
-      const itemLines = [`## Element ${idx + 1}: ${entry.headerTarget}`];
-      if (entry.pageLine && (idx === 0 || entry.pageLine !== firstPage)) {
-        itemLines.push(entry.pageLine);
-      }
-      itemLines.push(...entry.detailLines);
-      blocks.push(itemLines.join("\n"));
-    });
-    return blocks.join("\n\n");
+  async function copyScreenshot(element, text) {
+    if (window !== top || !navigator.clipboard?.write || window.visualViewport?.scale !== 1) throw Error("Capture unavailable");
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const box = { ...element.getBoundingClientRect().toJSON(), viewportWidth: innerWidth, viewportHeight: innerHeight };
+    const result = await chrome.runtime.sendMessage({type: "CAPTURE_ELEMENT", box});
+    if (!result?.png) throw Error("Open the popup to grant access");
+    const png = new Blob([Uint8Array.from(atob(result.png), char => char.charCodeAt(0))], {type:"image/png"});
+    await navigator.clipboard.write([new ClipboardItem({"image/png": png, "text/plain": new Blob([text], {type:"text/plain"})})]);
   }
 
-  async function selectElement(element, options = {}) {
-    if (!element) return;
-    clearHover();
-    const taskText = options.append ? "[ __________ ]" : (options.taskText || "[ __________ ]");
-    const rawContext = getElementContext(element, taskText);
-    const entry = parseContextEntry(rawContext, taskText);
-
-    if (options.append) {
-      copiedBatch.push(entry);
-    } else {
-      clearBatch();
-    }
-
-    const finalText = options.append ? formatBatchContext(copiedBatch) : rawContext;
-    const count = copiedBatch.length;
-    const toastTitle = options.append
-      ? (count > 1 ? `Appended element (#${count})` : "Added element (#1)")
-      : (options.toastTitle || "");
-    const toastMessage = options.append
-      ? `${count} ${count === 1 ? "element" : "elements"} in clipboard (Shift+R to clear).`
-      : (options.toastMessage || "");
-
+  async function write(text, commit, screenshot) {
+    if (copying) return false;
+    copying = true;
+    const start = revision;
     try {
-      await copyText(finalText);
-      if (options.append) {
-        const indicator = createIndicator(element, SELECT_COLOR, 2);
-        batchIndicators.push({ element, indicator });
-      } else {
-        flashSuccess(element, SELECT_COLOR);
-      }
-      showToast(true, toastTitle, toastMessage);
+      if (screenshot) await copyScreenshot(screenshot, text);
+      else await copyText(text);
+      void remember(text).catch(() => {});
+      if (start !== revision) return false;
+      commit();
+      showToast(true);
+      return true;
     } catch (error) {
-      console.warn("Vamber AI: clipboard copy failed.", error);
-      showToast(false);
+      console.warn("Vamber AI: copy failed", error);
+      showToast(false, "", screenshot ? "Open Vamber on this HTTPS tab, then retry in the main page." : "");
+      return false;
+    } finally {
+      copying = false;
     }
   }
 
-  document.addEventListener("mousemove", (event) => {
-    pointer = { x: event.clientX, y: event.clientY };
-    if (event.shiftKey) {
-      const element = getEventElement(event);
-      const overlay = findTransparentOverlay(event.clientX, event.clientY, element);
-      const target = resolveTargetElement(overlay || element);
-      if (target) showHover(target);
-    } else {
-      activeActionKey = "";
-      clearHover();
-    }
-  }, { capture: true, signal });
-
-  window.addEventListener("keydown", (event) => {
-    if (event.key === "Shift") {
-      if (isEditableTarget(event.target)) return;
-      const target = resolvePointerTarget();
-      if (target) showHover(target);
-      return;
-    }
-    const actionKey = getActionKey(event);
-    if (actionKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      if (event.shiftKey && isEditableTarget(event.target) && !hoveredElement) return;
-      activeActionKey = actionKey;
-      if (event.shiftKey) {
-        event.preventDefault();
-        const target = resolvePointerTarget();
-        if (target) showHover(target);
-      }
-      return;
-    }
-    if (
-      event.shiftKey &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.altKey &&
-      !event.repeat &&
-      (event.code === "KeyR" || (typeof event.key === "string" && event.key.toLowerCase() === "r"))
-    ) {
-      if (isEditableTarget(event.target) && !hoveredElement && !copiedBatch.length) return;
-      event.preventDefault();
-      activeActionKey = "";
-      clearHover();
+  function updateBatch(next, task = batchTask) {
+    if (!next.length) {
       clearBatch();
-      showToast(true, "Multi-select reset", "Cleared selected elements. Ready from #1.");
       return;
     }
+    const blocks = ["Task: " + (task || placeholder)];
+    next.forEach(({ context }, index) => {
+      const [header, , page, ...details] = context.split("\n");
+      const lines = [header.replace("## Element:", "## Element " + (index + 1) + ":")];
+      if (!index || page !== next[0].context.split("\n")[2]) lines.push(page);
+      blocks.push([...lines, ...details].join("\n"));
+    });
+    const text = blocks.join("\n\n");
+    return write(text, () => {
+      for (const item of copiedBatch) if (!next.includes(item)) item.indicator.remove();
+      for (const item of next) item.indicator ??= createIndicator(item.element, SELECT_COLOR, 2);
+      copiedBatch = next;
+      batchTask = task;
+      ui.batch(next.length, text.length,
+        () => updateBatch(next.slice(0, -1)),
+        () => ui.edit("Task for " + next.length + " selected", task, value => updateBatch(next, value)),
+        () => updateBatch(next), clearBatch);
+    });
+  }
+
+  function select(element) {
+    if (!element || copying) return;
+    clearHover();
+    if (activeActionKey === "append") {
+      const previous = copiedBatch.find(item => item.element === element);
+      return updateBatch(previous ? copiedBatch.filter(item => item !== previous)
+        : [...copiedBatch, { element, context: getElementContext(element) }]);
+    }
+    const tasks = {
+      remove: DELETE_TASK_TEXT, fix: FIX_TASK_TEXT,
+      mobile: "Improve this element’s mobile layout and touch usability while preserving desktop behavior.",
+      design: "Redesign this element to match the surrounding visual style, preserving behavior and accessibility."
+    };
+    const copy = task => write(getElementContext(element, task), () => {
+      clearBatch();
+      flashSuccess(element);
+    }, activeActionKey === "capture" ? element : null);
+    if (activeActionKey === "edit") {
+      activeActionKey = "";
+      ui.edit("Edit task · " + element.localName, "", copy);
+    } else copy(tasks[activeActionKey] || placeholder);
+  }
+
+  function inspecting(event) {
+    return enabled && !paused && !ui.owns(event) && !ui.editing() &&
+      VamberKeys.matches(event, settings.shortcuts.modifier);
+  }
+
+  document.addEventListener("mousemove", event => {
+    if (!enabled || paused) return;
+    pointer = { x: event.clientX, y: event.clientY };
+    if (!inspecting(event)) {
+      if (hoveredElement || frame) clearHover();
+      return;
+    }
+    const raw = getEventElement(event);
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      showHover(resolvePointerTarget(raw));
+    });
+  }, true);
+
+  window.addEventListener("keydown", event => {
+    if (!event.isTrusted || !inspecting(event) || event.isComposing || isEditableTarget(event.composedPath()[0])) return;
     if (event.key === "Escape") {
       activeActionKey = "";
       clearHover();
+      return;
     }
-  }, { capture: true, signal });
+    const key = settings.shortcuts;
+    if (key.modifier.split("+").includes(event.key)) {
+      showHover(resolvePointerTarget());
+      return;
+    }
+    const action = Object.keys(VamberKeys.labels).find(name => key[name] && "Key" + key[name] === event.code);
+    if (action) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (action === "reset") {
+        activeActionKey = "";
+        clearHover();
+        clearBatch();
+      } else activeActionKey = action;
+      return;
+    }
+    if (!hoveredElement) return;
+    const move = { ArrowUp: "parentElement", ArrowDown: "firstElementChild", ArrowLeft: "previousElementSibling", ArrowRight: "nextElementSibling" };
+    if (Object.hasOwn(move, event.key)) {
+      event.preventDefault();
+      const next = hoveredElement[move[event.key]];
+      if (next && !next.localName.startsWith("vamber-ai-")) showHover(next);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      select(hoveredElement);
+    }
+  }, true);
 
-  window.addEventListener("keyup", (event) => {
-    if (event.key === "Shift") {
+  window.addEventListener("keyup", event => {
+    if (!enabled || paused) return;
+    if (!VamberKeys.matches(event, settings.shortcuts.modifier)) {
       activeActionKey = "";
       clearHover();
-    } else if (getActionKey(event) === activeActionKey) {
-      activeActionKey = "";
-    }
-  }, { capture: true, signal });
-
-  window.addEventListener("blur", () => {
-    activeActionKey = "";
-    clearHover();
-  }, { signal });
-  window.addEventListener("scroll", refreshIndicators, { capture: true, signal });
-  window.addEventListener("resize", refreshIndicators, { capture: true, signal });
-
-  document.addEventListener("mousedown", (event) => {
-    if (!event.shiftKey || event.button !== 0) return;
+    } else if (event.code === "Key" + settings.shortcuts[activeActionKey]) activeActionKey = "";
+  }, true);
+  window.addEventListener("blur", () => { activeActionKey = ""; clearHover(); });
+  window.addEventListener("scroll", refreshIndicators, true);
+  window.addEventListener("resize", refreshIndicators);
+  document.addEventListener("mousedown", event => {
+    if (inspecting(event) && event.button === 0) event.preventDefault();
+  }, true);
+  document.addEventListener("click", event => {
+    if (!event.isTrusted || !inspecting(event) || event.button !== 0) return;
     event.preventDefault();
-  }, { capture: true, signal });
-
-  document.addEventListener("click", (event) => {
-    if (!event.shiftKey || event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
     event.stopImmediatePropagation();
-    const target = getEventElement(event);
-    const overlay = findTransparentOverlay(event.clientX, event.clientY, target);
-    const resolved = resolveTargetElement(overlay || target);
-    const action = activeActionKey;
-    activeActionKey = "";
-
-    if (action === "d") {
-      void selectElement(resolved, {
-        taskText: DELETE_TASK_TEXT,
-        toastTitle: "Copied delete task",
-        toastMessage: "Remove-element task is ready to paste."
-      });
-    } else if (action === "f") {
-      void selectElement(resolved, {
-        taskText: FIX_TASK_TEXT,
-        toastTitle: "Copied fix-bug task",
-        toastMessage: "Debug & fix instruction is ready to paste."
-      });
-    } else if (action === "a") {
-      void selectElement(resolved, {
-        append: true
-      });
-    } else {
-      void selectElement(resolved);
-    }
-  }, { capture: true, signal });
-
+    pointer = { x: event.clientX, y: event.clientY };
+    select(resolvePointerTarget(getEventElement(event)));
+  }, true);
 })();

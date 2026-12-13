@@ -23,13 +23,17 @@ updateButton.addEventListener("click", () => {
 });
 
 downloadButton.addEventListener("click", () => {
-  downloadAndApplyUpdate();
+  if (!releaseLink) return;
+  chrome.tabs.create({ url: releaseLink });
+  showTemporaryStatus("Extract the ZIP, replace files and reload in Chrome.", 6000);
 });
+let releaseLink;
 
 function defaultHintText() {
-  return selectedDetail === "compact"
-    ? "Compact to save tokens"
-    : "Detailed HTML and element attributes";
+  return {
+    compact: "Compact to save tokens", detailed: "Includes filtered HTML",
+    minimal: "Source and selector", design: "Styles and layout", debug: "Props, state and events"
+  }[selectedDetail];
 }
 
 function showTemporaryStatus(text, durationMs = 2400) {
@@ -68,45 +72,10 @@ function checkForUpdatesOnly() {
       return;
     }
 
-    showTemporaryStatus(`Up to date (v${result?.activeVersion || manifestVersion})`);
+    showTemporaryStatus(`Up to date (v${manifestVersion})`);
   });
 }
 
-function downloadAndApplyUpdate() {
-  downloadButton.classList.add("checking");
-  downloadButton.disabled = true;
-  showTemporaryStatus("Downloading & applying update…", 0);
-
-  chrome.runtime.sendMessage({ type: "APPLY_GITHUB_UPDATE" }, (result) => {
-    downloadButton.classList.remove("checking");
-    downloadButton.disabled = false;
-
-    if (chrome.runtime.lastError) {
-      showTemporaryStatus("Update failed");
-      return;
-    }
-
-    renderUpdateStatus(result);
-
-    if (result?.updatedNow) {
-      showTemporaryStatus(`Updated to v${result.activeVersion}!`, 2800);
-      return;
-    }
-
-    if (result?.available && (result.downloadUrl || result.releaseUrl)) {
-      showTemporaryStatus(`Downloading v${result.latestVersion} ZIP…`, 3000);
-      chrome.tabs.create({ url: result.downloadUrl || result.releaseUrl });
-      return;
-    }
-
-    if (result?.status === "error") {
-      showTemporaryStatus("Could not reach GitHub right now");
-      return;
-    }
-
-    showTemporaryStatus(`Up to date (v${result?.activeVersion || manifestVersion})`);
-  });
-}
 
 chrome.runtime.sendMessage({ type: "GET_UPDATE_STATUS" }, (result) => {
   if (chrome.runtime.lastError) {
@@ -124,7 +93,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 function selectDetail(detail, save) {
-  selectedDetail = detail === "detailed" ? "detailed" : "compact";
+  selectedDetail = detailOptions.some(button => button.dataset.detail === detail) ? detail : "compact";
   for (const button of detailOptions) {
     const active = button.dataset.detail === selectedDetail;
     button.classList.toggle("selected", active);
@@ -140,7 +109,7 @@ function renderUpdateStatus(result) {
   downloadButton.disabled = false;
   downloadButton.classList.add("hidden");
 
-  const displayedVersion = result?.activeVersion || manifestVersion;
+  const displayedVersion = manifestVersion;
   versionLabel.textContent = `v${displayedVersion}`;
 
   if (!result || result.status === "error") {
@@ -150,8 +119,9 @@ function renderUpdateStatus(result) {
   }
 
   if (result.available) {
+    releaseLink = result.downloadUrl || result.releaseUrl;
     downloadButton.classList.remove("hidden");
-    downloadButton.title = `Download & apply update v${result.latestVersion}`;
+    downloadButton.title = `Download ZIP for v${result.latestVersion}`;
     downloadButton.setAttribute("aria-label", downloadButton.title);
     updateButton.title = `Update v${result.latestVersion} is available. Click to re-check.`;
     updateButton.setAttribute("aria-label", updateButton.title);
@@ -161,3 +131,41 @@ function renderUpdateStatus(result) {
   updateButton.title = `Vamber AI v${displayedVersion} is up to date. Click to check for updates.`;
   updateButton.setAttribute("aria-label", updateButton.title);
 }
+
+document.querySelector("#configure").onclick = () => chrome.runtime.openOptionsPage();
+function renderKeys(saved) {
+  const keys = { ...VamberKeys.defaults, ...saved };
+  const list = document.querySelector(".shortcuts-list");
+  list.replaceChildren();
+  for (const [name, label] of Object.entries({ copy: "Copy context", ...VamberKeys.labels })) {
+    if (name !== "copy" && !keys[name]) continue;
+    const row = document.createElement("div");
+    row.className = "shortcut-row";
+    const key = document.createElement("span");
+    key.className = "shortcut-keys";
+    const badge = document.createElement("kbd");
+    badge.textContent = [VamberKeys.display(keys.modifier), keys[name], name !== "reset" && "Click"].filter(Boolean).join(" + ");
+    key.append(badge);
+    const desc = document.createElement("span");
+    desc.className = "shortcut-desc";
+    desc.textContent = label;
+    row.append(key, desc);
+    list.append(row);
+  }
+}
+chrome.storage.sync.get("shortcuts").then(data => renderKeys(data.shortcuts));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes.shortcuts) renderKeys(changes.shortcuts.newValue);
+});
+
+chrome.tabs.query({active:true, currentWindow:true}).then(async ([tab]) => {
+  if (!/^https?:/.test(tab?.url)) return;
+  const { hostname } = new URL(tab.url);
+  const key = "paused:" + hostname;
+  const site = document.querySelector("#site");
+  const checkbox = site.querySelector("input");
+  checkbox.checked = Boolean((await chrome.storage.local.get(key))[key]);
+  checkbox.onchange = () => checkbox.checked ? chrome.storage.local.set({ [key]: true }) : chrome.storage.local.remove(key);
+  site.querySelector("span").textContent = hostname;
+  site.hidden = false;
+});

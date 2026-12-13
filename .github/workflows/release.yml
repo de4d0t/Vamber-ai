@@ -16,18 +16,19 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Package Extension
+      - name: Validate tag and package
         id: package
+        shell: pwsh
         run: |
-          TAG_NAME="${GITHUB_REF#refs/tags/}"
-          VERSION="${TAG_NAME#v}"
-          ZIP_NAME="vamber-ai-${TAG_NAME}.zip"
-          zip -r "${ZIP_NAME}" manifest.json background.js content.js popup.html popup.css popup.js icons/
-          echo "zip_name=${ZIP_NAME}" >> $GITHUB_OUTPUT
+          $version = (Get-Content -Raw manifest.json | ConvertFrom-Json).version
+          if ($env:GITHUB_REF -ne "refs/tags/v$version") { throw "Tag must match the manifest" }
+          ./scripts/package.ps1
+          "zip_name=vamber-ai-v$version.zip" >> $env:GITHUB_OUTPUT
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           name: Vamber AI ${{ github.ref_name }}
           files: ${{ steps.package.outputs.zip_name }}
+          fail_on_unmatched_files: true
           generate_release_notes: true

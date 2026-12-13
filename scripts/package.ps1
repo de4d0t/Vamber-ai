@@ -19,13 +19,29 @@ Write-Host "Packaging Vamber AI v$version..." -ForegroundColor Cyan
 $filesToInclude = @(
     "manifest.json",
     "background.js",
+    "capture.js",
+    "shortcuts.js",
+    "inspector-ui.js",
+    "probe.js",
     "content.js",
     "popup.html",
     "popup.css",
     "popup.js",
-    "icons"
+    "options.html",
+    "options.css",
+    "options.js",
+    "history.js"
 )
 
-Compress-Archive -Path $filesToInclude -DestinationPath $outputZip -Force
-
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$filesToInclude += $manifest.icons.PSObject.Properties.Value
+$archive = [IO.Compression.ZipFile]::Open($outputZip + ".tmp", "Create")
+try {
+    foreach ($file in $filesToInclude) {
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, (Join-Path $rootDir $file), $file) | Out-Null
+    }
+} finally {
+    $archive.Dispose()
+}
+Move-Item -LiteralPath ($outputZip + ".tmp") -Destination $outputZip -Force
 Write-Host "Package created: $outputZip" -ForegroundColor Green

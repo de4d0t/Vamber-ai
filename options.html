@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shortcuts · Vamber AI</title><link rel="stylesheet" href="options.css">
+</head><body>
+<main>
+<header><img src="icons/icon48.png" width="36" height="36" alt=""> Vamber AI</header>
+<h1>Keyboard shortcuts</h1>
+<p>Hold the activation key to inspect. Click to copy, or hold an extra key for a specific action.</p>
+<form>
+<section><label class="row">Activation key<select id="modifier"></select></label>
+<div id="preview"></div></section>
+<section id="actions"></section>
+<p>Keys follow physical keyboard positions, including on Arabic layouts. Browser or system shortcuts may take priority. Avoid combinations you already use.</p>
+<footer><button type="button" id="reset">Restore defaults</button><button type="submit">Save shortcuts</button></footer>
+<p role="status"></p>
+</form>
+<h2>Copy history</h2>
+<p>Store up to 20 recent text copies on this device. Copies may include private content. Turning history off clears all entries.</p>
+<section>
+<label class="row">Keep local history<input type="checkbox" id="history-enabled"></label>
+<div id="history-controls" hidden>
+<label class="row">Keep for<select id="retention"><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
+<div class="row"><input type="search" id="search" placeholder="Search copies" aria-label="Search copies"><button id="clear-history">Clear all</button></div>
+<div id="entries"></div>
+</div></section>
+</main><script src="history.js"></script><script src="shortcuts.js"></script><script src="options.js"></script>
+</body></html>
