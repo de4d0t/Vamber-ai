@@ -149,6 +149,8 @@ function compareVersions(left, right) {
 
 let creatingAudio;
 async function playChime(frequency) {
+  const { soundLevel, soundMuted } = await chrome.storage.sync.get({soundLevel: 50, soundMuted: false});
+  if (soundMuted || !soundLevel) return true;
   if (!await chrome.offscreen.hasDocument()) {
     creatingAudio ??= chrome.offscreen.createDocument({
       url: "audio.html",
@@ -157,7 +159,7 @@ async function playChime(frequency) {
     }).finally(() => { creatingAudio = null; });
   }
   await creatingAudio;
-  return chrome.runtime.sendMessage({type: "PLAY_CHIME", frequency});
+  return chrome.runtime.sendMessage({type: "PLAY_CHIME", frequency, level: soundLevel});
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

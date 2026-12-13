@@ -16,7 +16,7 @@ The cyan **NEW** badge compares the installed manifest with GitHub every hour. C
 
 ## Shortcuts and sites
 
-Use the power icon beside the update button to pause Vamber across all sites on this device. Green means enabled and red means paused. Click it again to restore the previous detail mode, or select **Compact** or **Detailed** to resume. The **Customize shortcuts** wrench beside the update button lets you replace Shift and change or disable action keys. Valid changes apply immediately and sync with Chrome. Keys follow physical positions even with Arabic layouts. Some browser or OS shortcuts may take priority.
+Use the power icon beside the update button to pause Vamber across all sites on this device. Green means enabled and red means paused. Click it again to restore the previous detail mode, or select **Compact** or **Detailed** to resume. The **Shortcuts & sound** wrench beside the update button lets you replace Shift and change or disable action keys. Valid changes apply immediately and sync with Chrome. Keys follow physical positions even with Arabic layouts. Some browser or OS shortcuts may take priority.
 
 | Default | Action |
 | --- | --- |
@@ -33,7 +33,7 @@ Hold Shift to see just the green outline. Source details stay in the copied text
 
 ### Request several edits
 
-Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous task. You can turn F2 off in **Customize shortcuts**. The text stays editable until you copy or dismiss the task. Numbering appears only in the copied request. Press **Enter** to close the current editor and focus the next one. Closed tasks stay in the request. Enter in the last visible individual editor copies the entire request and closes it on success. Use **Shift + Enter** for a new line. A soft tone signals opening a task and successful group copy using the offscreen permission for extension audio independent of the website. No microphone access is used. Click × to remove that task. Individual tasks do not open the bottom bar. Use **Ctrl + C** to copy all tasks or **Esc** to discard them. Selected text and page editors keep their normal copy behavior.
+Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous task. You can turn F2 off in **Shortcuts & sound**. The text stays editable until you copy or dismiss the task. Numbering appears only in the copied request. Press **Enter** to close the current editor and focus the next one. Closed tasks stay in the request. Enter in the last visible individual editor copies the entire request and closes it on success. Use **Shift + Enter** for a new line. A soft tone signals opening a task and successful group copy using the offscreen permission for extension audio independent of the website. No microphone access is used. Open the wrench → Task sounds to preview both tones, set volume (default 50%), or mute without losing the saved level. Settings save automatically. Click × to remove that task. Individual tasks do not open the bottom bar. Use **Ctrl + C** to copy all tasks or **Esc** to discard them. Selected text and page editors keep their normal copy behavior.
 
 Tasks and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides tasks until you turn it on again or reload. Embedded frames have separate selections.
 

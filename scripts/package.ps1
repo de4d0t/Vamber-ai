@@ -21,6 +21,7 @@ $filesToInclude = @(
     "background.js",
     "audio.html",
     "audio.js",
+    "tones.js",
     "capture.js",
     "clipboard.html",
     "clipboard.js",

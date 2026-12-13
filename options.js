@@ -43,3 +43,29 @@ form.onchange = async () => {
     statusLine.textContent = "Could not apply shortcuts. Please retry.";
   }
 };
+
+const level = document.querySelector("#level");
+const mute = document.querySelector("#mute");
+const previews = document.querySelectorAll("#sound button");
+function showSound() {
+  document.querySelector("output").textContent = level.value + "%";
+  level.disabled = mute.checked;
+  for (const button of previews) button.disabled = mute.checked || !level.valueAsNumber;
+}
+chrome.storage.sync.get({ soundLevel: 50, soundMuted: false }).then(settings => {
+  level.value = settings.soundLevel;
+  mute.checked = settings.soundMuted;
+  showSound();
+});
+level.oninput = showSound;
+level.onchange = mute.onchange = async () => {
+  showSound();
+  try {
+    await chrome.storage.sync.set({soundLevel: level.valueAsNumber, soundMuted: mute.checked});
+  } catch {
+    statusLine.textContent = "Could not save sound settings.";
+  }
+};
+for (const button of previews) {
+  button.onclick = () => playTaskTone(button.id === "copied", level.valueAsNumber);
+}

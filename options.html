@@ -1,10 +1,18 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shortcuts · Vamber AI</title><link rel="stylesheet" href="options.css">
+<title>Settings · Vamber AI</title><link rel="stylesheet" href="options.css">
 </head><body>
 <main>
 <header><img src="icons/icon48.png" width="36" height="36" alt=""> Vamber AI</header>
+<h1>Task sounds</h1>
+<section id="sound">
+<div class="row"><label for="level">Volume</label>
+<input type="range" id="level" min="0" max="100" value="50">
+<output for="level">50%</output>
+<label><input type="checkbox" id="mute"> Mute</label></div>
+<div class="row">Preview <button id="opening">Open task</button><button id="copied">Copy success</button></div>
+</section>
 <h1>Keyboard shortcuts</h1>
 <p>Hold the activation key to inspect. Click to open a task. Press any action key over an element without clicking. F2 opens a task directly at the pointer.</p>
 <form>
@@ -17,5 +25,5 @@
 
 <p role="status"></p>
 </form>
-</main><script src="shortcuts.js"></script><script src="options.js"></script>
+</main><script src="shortcuts.js"></script><script src="tones.js"></script><script src="options.js"></script>
 </body></html>

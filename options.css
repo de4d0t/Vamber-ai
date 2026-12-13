@@ -14,3 +14,12 @@ select:hover {border-color:#52e3ff}
 #preview,[role=status] {color:#52e3ff;margin:0 0 12px}
 [role=status] {margin-top:12px}
 [aria-invalid=true] {border-color:#fb7185}
+
+#sound input {accent-color:#52e3ff;cursor:pointer}
+#level {flex:1;min-width:40px}
+output {min-width:4ch;text-align:right;color:#52e3ff}
+#sound label {white-space:nowrap}
+#sound button {background:#17253c;border:1px solid #354864;border-radius:8px;color:inherit;padding:7px 10px;cursor:pointer}
+#opening {margin-left:auto}
+#sound button:hover {border-color:#52e3ff}
+#sound :disabled {opacity:.5;cursor:default}
