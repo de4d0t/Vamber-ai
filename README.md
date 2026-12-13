@@ -16,7 +16,7 @@ The cyan **NEW** badge compares the installed manifest with GitHub every hour. C
 
 ## Shortcuts and sites
 
-Use the switch at the top of the popup to turn Vamber on or off across all sites. **Pause on** pauses one hostname. These settings are local. **Customize shortcuts** lets you replace Shift and change or disable action keys. Valid changes apply immediately and sync with Chrome. Keys follow physical positions even with Arabic layouts. Some browser or OS shortcuts may take priority.
+Choose **OFF** in the popup to pause Vamber across all sites on this device. Select **Compact** or **Detailed** to resume. **Customize shortcuts** lets you replace Shift and change or disable action keys. Valid changes apply immediately and sync with Chrome. Keys follow physical positions even with Arabic layouts. Some browser or OS shortcuts may take priority.
 
 | Default | Action |
 | --- | --- |
@@ -33,7 +33,7 @@ Hold Shift to see just the green outline. Source details stay in the copied text
 
 ### Request several edits
 
-Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous note. You can turn F2 off in **Customize shortcuts**. Click the disk icon or press Enter to collapse a note to one line. Use Shift + Enter inside a note for a new line. Click the summary to edit or × to remove that note. The bottom bar includes an always-visible group task field and a live character count. **Undo** reverses the last selection change while the group is open. Use the **Copy all** icon or press Enter in the field to copy the shared task, individual notes and element details together. Shift + Enter adds a line. The **Clear all** trash icon discards the group and shared task without changing the clipboard. Copying one element with Shift + C leaves the group intact.
+Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous note. You can turn F2 off in **Customize shortcuts**. The compact editor keeps both icons beside your text. Numbering appears only in the copied request. Click the disk icon or press Enter to collapse a note to one line. Use Shift + Enter inside a note for a new line. Click the summary to edit or × to remove that note. The bottom bar includes an always-visible group task field and a live character count. **Undo** reverses the last selection change while the group is open. Press **Ctrl + C** or Enter in the shared task field to copy the group and close it after a successful copy. **Esc** closes the group without copying. Both shortcuts are clickable on the bar. Selected text and page editors keep their normal copy behavior. Shift + Enter adds a line. Copying one element with Shift + C leaves the group intact.
 
 Notes and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides notes until you turn it on again or reload. Embedded frames have separate selections.
 

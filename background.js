@@ -8,6 +8,10 @@ const DEFAULT_TITLE = "Vamber AI — UI Context";
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.local.remove(["otaContentScript", "githubUpdate", "historyDays", "historyItems"]);
+  chrome.storage.local.get(null).then(data => {
+    const oldPauses = Object.keys(data).filter(key => key.startsWith("paused:"));
+    if (oldPauses.length) return chrome.storage.local.remove(oldPauses);
+  });
   scheduleReleaseChecks();
   checkForUpdate();
 });

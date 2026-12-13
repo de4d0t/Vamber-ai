@@ -35,34 +35,28 @@
   let pointer = { x: 0, y: 0 };
   let lastCandidateRefresh = 0;
   let transparentCandidates = [];
-  let paused = true;
   let enabled = false;
   let frame = 0;
   let revision = 0;
-  const ancestors = location.ancestorOrigins;
-  const topOrigin = ancestors?.[ancestors.length - 1];
-  const pauseKey = "paused:" + (topOrigin && topOrigin !== "null" ? new URL(topOrigin).hostname : location.hostname);
 
   chrome.storage.sync.get(settings).then(saved => {
     Object.assign(settings, saved);
     settings.shortcuts = VamberKeys.normalize(saved.shortcuts);
     ready = true;
   });
-  chrome.storage.local.get([pauseKey, "enabled"]).then(saved => {
-    paused = Boolean(saved[pauseKey]);
+  chrome.storage.local.get("enabled").then(saved => {
     enabled = saved.enabled !== false;
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && (changes[pauseKey] || changes.enabled)) {
-      if (changes[pauseKey]) paused = Boolean(changes[pauseKey].newValue);
-      if (changes.enabled) enabled = changes.enabled.newValue !== false;
+    if (area === "local" && changes.enabled) {
+      enabled = changes.enabled.newValue !== false;
     } else if (area === "sync" && (changes.shortcuts || changes.detail)) {
       if (changes.shortcuts) settings.shortcuts = VamberKeys.normalize(changes.shortcuts.newValue);
       if (changes.detail) settings.detail = changes.detail.newValue || "compact";
     } else return;
     clearHover();
     revision++;
-    ui.visible(enabled && !paused);
+    ui.visible(enabled);
     refreshIndicators();
   });
 
@@ -770,8 +764,11 @@
     return indicator;
   }
 
+  let successFlash;
   function flashSuccess(element, color = "#22c55e") {
+    successFlash?.remove();
     const indicator = createIndicator(element, color, 2);
+    successFlash = indicator;
     window.setTimeout(() => indicator.remove(), FLASH_MS);
   }
 
@@ -832,9 +829,9 @@
 
   function refreshIndicators() {
     if (hoveredElement) showHover(hoveredElement);
-    if (enabled && !paused) ui.layout();
+    if (enabled) ui.layout();
     for (const item of copiedBatch) {
-      item.indicator.style.setProperty("display", enabled && !paused && item.element.isConnected ? "block" : "none", "important");
+      item.indicator.style.setProperty("display", enabled && item.element.isConnected ? "block" : "none", "important");
       if (item.element.isConnected) placeIndicator(item.indicator, item.element);
     }
   }
@@ -888,6 +885,20 @@
     return blocks.join("\n\n");
   }
 
+  function dismissGroup() {
+    successFlash?.remove();
+    clearHover();
+    renderSelection([]);
+  }
+
+  function copyGroup() {
+    const text = requestText(copiedBatch);
+    return write(text, () => {
+      // Keep edits made while the clipboard operation was pending.
+      if (text === requestText(copiedBatch)) dismissGroup();
+    });
+  }
+
   function renderSelection(next, undoing = false) {
     revision++;
     if (!next.length) undoStack.length = 0;
@@ -905,9 +916,9 @@
     copiedBatch = next;
     ui.batch(next, {
       text: () => requestText(copiedBatch),
-      copy: () => write(requestText(copiedBatch), () => {}),
+      copy: copyGroup,
       undo: undoStack.length ? () => renderSelection(undoStack.pop(), true) : null,
-      clear: () => renderSelection([])
+      clear: dismissGroup
     });
   }
 
@@ -933,12 +944,12 @@
   }
 
   function inspecting(event) {
-    return ready && enabled && !paused && !ui.owns(event) &&
+    return ready && enabled && !ui.owns(event) &&
       VamberKeys.matches(event, settings.shortcuts.modifier);
   }
 
   document.addEventListener("mousemove", event => {
-    if (!enabled || paused) return;
+    if (!enabled) return;
     pointer = { x: event.clientX, y: event.clientY };
     if (!inspecting(event)) {
       if (hoveredElement || frame) clearHover();
@@ -953,7 +964,22 @@
   }, true);
 
   window.addEventListener("keydown", event => {
-    if (!event.isTrusted || !ready || !enabled || paused || event.isComposing) return;
+    if (!event.isTrusted || !ready || !enabled || event.isComposing) return;
+    if (copiedBatch.length && !event.altKey && !event.shiftKey && !event.metaKey) {
+      const cancel = !event.ctrlKey && event.key === "Escape";
+      const copy = event.ctrlKey && (event.code === "KeyC" || event.key.toLowerCase() === "c");
+      if (copy || cancel) {
+        if (copy && (ui.hasSelectedText() || !window.getSelection()?.isCollapsed ||
+            (!ui.owns(event) && isEditableTarget(event.composedPath()[0])))) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) {
+          if (cancel) dismissGroup();
+          else void copyGroup();
+        }
+        return;
+      }
+    }
     if (!ui.owns(event) && isEditableTarget(event.composedPath()[0])) return;
     if (settings.shortcuts.quickNote === "F2" && event.key === "F2" &&
         !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -997,7 +1023,7 @@
   }, true);
 
   window.addEventListener("keyup", event => {
-    if (enabled && !paused && !VamberKeys.matches(event, settings.shortcuts.modifier)) clearHover();
+    if (enabled && !VamberKeys.matches(event, settings.shortcuts.modifier)) clearHover();
   }, true);
   window.addEventListener("blur", clearHover);
   window.addEventListener("scroll", refreshIndicators, true);

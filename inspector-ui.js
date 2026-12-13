@@ -9,29 +9,28 @@ function createInspectorUI() {
       box-shadow:0 10px 32px #0005;font:500 13px/1.45 system-ui,sans-serif;padding:12px;max-width:calc(100vw - 16px)}
     section:not([hidden]) {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
     #bar {pointer-events:auto;bottom:18px;left:50%;transform:translateX(-50%);width:max-content}
-    .note {width:214px;pointer-events:auto;padding:6px 8px;border-radius:9px;box-shadow:0 4px 14px #0003}
-    .note:not([hidden]) {gap:3px}
+    .note {width:188px;pointer-events:auto;padding:2px 3px;background:#080f1c;border-radius:9px;box-shadow:0 4px 14px #0003}
+    .note:not([hidden]) {gap:1px;flex-wrap:nowrap}
     .note:focus-within {z-index:2;border-color:#6ee7b7}
-    .note strong {font:600 11px system-ui;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .note button {padding:2px;background:transparent;display:grid;place-items:center;width:22px;height:22px;color:#b6c7df}
+    .note textarea {order:-1;flex:1;min-width:0;outline:none;border:none;background:transparent;padding:3px 5px;font-size:12px;line-height:17px}
+    .note textarea::placeholder {color:#93a6c2}
+    .note button {flex:none;padding:2px;background:transparent;display:grid;place-items:center;width:21px;height:22px;color:#b6c7df}
     .note button:hover {background:#263953;color:white}
     .note button.pin {color:#6ee7b7}
-    .note.saved strong {flex:0 0 auto;max-width:60px}
-    .note.saved button.summary {order:1;flex:1;min-width:0}
-    .note.saved button[aria-label="Remove note"] {order:2}
-    .note button.summary {display:block;height:auto;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
+    .note button.summary {order:-1;flex:1;min-width:0;display:block;padding:2px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
     .note [hidden] {display:none!important}
     #bar {padding:4px 7px;font-size:12px;bottom:10px;z-index:3}
     #bar:not([hidden]) {gap:5px;padding:6px 8px;align-items:center}
     #bar button {display:grid;place-items:center;width:31px;height:31px;padding:0;flex:none}
     #bar button:disabled {opacity:.4;cursor:default}
+    #bar button.key {width:auto;padding:0 9px;font:600 12px system-ui;white-space:nowrap}
     #bar svg {width:17px;height:17px;stroke-linejoin:round}
     #bar strong {white-space:nowrap;margin:0 5px;font-variant-numeric:tabular-nums}
     #bar textarea {width:clamp(175px,25vw,330px);min-height:31px;max-height:92px;line-height:19px}
     #bar textarea::placeholder {color:#93a6c2}
     #bar .primary:hover {background:#96f8ce}
     #bar .clear:hover {background:#4b2330;color:#ffb3bc}
-    @media(max-width:540px) {
+    @media(max-width:580px) {
       #bar:not([hidden]) {width:min(356px,calc(100vw - 16px))}
       #bar textarea {order:-1;width:100%}
       #bar strong {flex:1}
@@ -99,10 +98,14 @@ function createInspectorUI() {
     task.style.height = task.scrollHeight + 2 + "px";
     layout();
   };
-  const copy = icon(bar, "Copy all", "M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2", null);
-  copy.className = "primary";
-  const clear = icon(bar, "Clear all", "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7", null);
-  clear.className = "clear";
+  const clear = button(bar, "Esc", null);
+  clear.className = "key clear";
+  clear.title = "Discard all notes (Esc)";
+  clear.setAttribute("aria-label", clear.title);
+  const copy = button(bar, "Ctrl + C", null);
+  copy.className = "key primary";
+  copy.title = "Copy all and close (Ctrl + C)";
+  copy.setAttribute("aria-label", copy.title);
   bar.onkeydown = event => {
     event.stopPropagation();
     if (event.target === task && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -158,21 +161,19 @@ function createInspectorUI() {
     attach();
     const node = make("section", root);
     node.className = "note";
-    const title = make("strong", node);
     const pin = icon(node, "Save for this page", "M4 3h12l5 5v13H3V3h1M8 3v6h8V3M7 21v-8h10v8", collapse);
     pin.className = "pin";
     icon(node, "Remove note", "M6 6l12 12M18 6L6 18", remove);
     const input = make("textarea", node);
     input.rows = 2;
     input.dir = "auto";
-    input.placeholder = "Describe your change…";
+    input.placeholder = "Write a task…";
     input.setAttribute("aria-label", "Task");
     input.oninput = () => { item.task = input.value; };
     const summary = button(node, "", open);
     summary.className = "summary";
     summary.dir = "auto";
     function open() {
-      node.classList.remove("saved");
       input.hidden = pin.hidden = false;
       summary.hidden = true;
       layout();
@@ -180,7 +181,6 @@ function createInspectorUI() {
     }
     function collapse() {
       if (!input.value.trim()) return input.focus();
-      node.classList.add("saved");
       summary.textContent = input.value.trim();
       summary.title = summary.textContent;
       summary.hidden = false;
@@ -193,9 +193,8 @@ function createInspectorUI() {
         event.preventDefault();
         collapse();
       }
-      if (event.key === "Escape") input.blur();
     };
-    item.card = {node, title, open};
+    item.card = {node, open};
     cards.set(item, item.card);
     open();
   }
@@ -204,6 +203,10 @@ function createInspectorUI() {
     note, layout,
     visible(on) { host.style.setProperty("display", on ? "block" : "none", "important"); },
     groupTask: () => task.value.trim(),
+    hasSelectedText() {
+      const field = root.activeElement;
+      return field instanceof HTMLTextAreaElement && field.selectionStart !== field.selectionEnd;
+    },
     batch(items, actions) {
       for (const [item, card] of cards) {
         if (!items.includes(item)) {
@@ -219,13 +222,12 @@ function createInspectorUI() {
         return;
       }
       attach();
-      items.forEach((item, index) => {
+      items.forEach(item => {
         if (!item.card) return;
         if (!cards.has(item)) {
           root.append(item.card.node);
           cards.set(item, item.card);
         }
-        item.card.title.textContent = "#" + (index + 1) + " · " + item.element.localName;
       });
       const label = cards.size === items.length ? "note" : "selected";
       const amount = items.length + " " + label + (label === "note" && items.length !== 1 ? "s" : "");

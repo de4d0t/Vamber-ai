@@ -10,8 +10,15 @@ let statusTimer = null;
 
 versionLabel.textContent = `v${manifestVersion}`;
 
-chrome.storage.sync.get(DEFAULTS, (settings) => {
-  selectDetail(settings.detail || DEFAULTS.detail, false);
+async function loadMode() {
+  const [settings, local] = await Promise.all([
+    chrome.storage.sync.get(DEFAULTS), chrome.storage.local.get({enabled: true})
+  ]);
+  selectDetail(local.enabled ? settings.detail : "off", false);
+}
+loadMode();
+chrome.storage.onChanged.addListener((changes, area) => {
+  if ((area === "local" && changes.enabled) || (area === "sync" && changes.detail)) loadMode();
 });
 
 for (const button of detailOptions) {
@@ -30,6 +37,7 @@ downloadButton.addEventListener("click", () => {
 let releaseLink;
 
 function defaultHintText() {
+  if (selectedDetail === "off") return "Off on all sites";
   return selectedDetail === "detailed" ? "Includes filtered HTML" : "Compact to save tokens";
 }
 
@@ -90,7 +98,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 function selectDetail(detail, save) {
-  selectedDetail = VamberKeys.detailMode(detail);
+  selectedDetail = detail === "off" ? "off" : VamberKeys.detailMode(detail);
   for (const button of detailOptions) {
     const active = button.dataset.detail === selectedDetail;
     button.classList.toggle("selected", active);
@@ -98,7 +106,10 @@ function selectDetail(detail, save) {
   }
   window.clearTimeout(statusTimer);
   detailHint.textContent = defaultHintText();
-  if (save) chrome.storage.sync.set({ detail: selectedDetail });
+  if (save) {
+    if (selectedDetail !== "off") chrome.storage.sync.set({ detail: selectedDetail });
+    chrome.storage.local.set({ enabled: selectedDetail !== "off" });
+  }
 }
 
 function renderUpdateStatus(result) {
@@ -154,28 +165,4 @@ function renderKeys(saved) {
 chrome.storage.sync.get("shortcuts").then(data => renderKeys(data.shortcuts));
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "sync" && changes.shortcuts) renderKeys(changes.shortcuts.newValue);
-});
-
-chrome.tabs.query({active:true, currentWindow:true}).then(async ([tab]) => {
-  if (!/^https?:/.test(tab?.url)) return;
-  const { hostname } = new URL(tab.url);
-  const key = "paused:" + hostname;
-  const site = document.querySelector("#site");
-  const checkbox = site.querySelector("input");
-  checkbox.checked = Boolean((await chrome.storage.local.get(key))[key]);
-  checkbox.onchange = () => checkbox.checked ? chrome.storage.local.set({ [key]: true }) : chrome.storage.local.remove(key);
-  site.querySelector("span").textContent = hostname;
-  site.hidden = false;
-});
-
-const power = document.querySelector("#enabled");
-function renderPower(on) {
-  power.checked = on;
-  power.disabled = false;
-  document.querySelector(".brand p").textContent = on ? "UI context assistant" : "Off on all sites";
-}
-chrome.storage.local.get({ enabled: true }).then(data => renderPower(data.enabled));
-power.onchange = () => chrome.storage.local.set({ enabled: power.checked });
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.enabled) renderPower(changes.enabled.newValue !== false);
 });
