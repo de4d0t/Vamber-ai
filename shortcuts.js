@@ -1,10 +1,11 @@
 const PROBE_EVENT = "__vamber_probe__";
 const VamberKeys = (() => {
-  const defaults = { modifier: "Shift", quickNote: "F2", capture: "S", append: "A", remove: "D", fix: "F" };
-  const labels = { append: "Multi task", remove: "Delete task", fix: "Fix task", capture: "Screenshot task" };
+  const defaults = { modifier: "Shift", quickNote: "F2", capture: "S", append: "A", remove: "D", fix: "F", redesign: "R" };
+  const labels = { append: "Multi task", remove: "Delete task", fix: "Fix task", capture: "Screenshot task", redesign: "Redesign task" };
   function normalize(saved = {}) {
     const keys = { ...defaults };
     for (const name of Object.keys(defaults)) keys[name] = saved[name] ?? defaults[name];
+    if (saved.redesign === undefined && Object.keys(labels).some(name => name !== "redesign" && keys[name] === "R")) keys.redesign = "";
     return keys;
   }
   const modifiers = ["Shift", "Alt", "Control", "Meta", "Alt+Shift", "Control+Shift", "Control+Alt"];

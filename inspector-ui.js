@@ -167,6 +167,9 @@ function createInspectorUI(cancelGroup) {
       else attach();
       items.forEach(item => {
         if (!item.card) return;
+        const field = item.card.node.querySelector("textarea");
+        field.placeholder = item.screenshot ? "Screenshot task…" : "Write a task…";
+        field.title = item.screenshot ? "Ctrl + C copies this element’s screenshot and all task text" : "";
         if (!cards.has(item)) {
           root.append(item.card.node);
           cards.set(item, item.card);

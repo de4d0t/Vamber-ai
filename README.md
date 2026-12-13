@@ -24,7 +24,8 @@ Use the power icon beside the update button to pause Vamber across all sites on 
 | Shift + A | Multi task |
 | Shift + D | Delete task |
 | Shift + F | Fix task |
-| Shift + S | Screenshot task (visible image and text) |
+| Shift + S | Screenshot task (type the task, then Ctrl + C) |
+| Shift + R | Redesign task (copy a ready-made redesign request and element context) |
 | Hold Shift + arrows | Move to parent, first child or siblings |
 | Shift + Enter | Copy highlighted element |
 
@@ -36,7 +37,7 @@ Hover an element and press **F2** to start typing. Move to another element and p
 
 Tasks and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides tasks until you turn it on again or reload. Embedded frames have separate selections.
 
-Shift + S copies only a PNG of the visible portion of the element. Paste into an app that accepts images. Chrome needs the all-sites permission to capture the active tab without opening the popup. On insecure HTTP pages a temporary extension tab opens to write the PNG and closes automatically. Use the main page at normal pinch zoom. Overlapping content may appear in the crop. No screenshot history is stored.
+Shift + S opens a screenshot task. Write your instructions, keep the target visible and press Ctrl + C. Vamber copies one PNG of the latest screenshot target and the full text request including available source paths and all tasks. The receiving app may accept only one clipboard format. Chrome needs the all-sites permission to capture the active tab without opening the popup. On insecure HTTP pages a temporary extension tab opens to write the PNG and closes automatically. Use the main page at normal pinch zoom. Overlapping content may appear in the crop. No screenshot history is stored.
 
 ## Context and privacy
 

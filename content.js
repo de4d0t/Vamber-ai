@@ -25,6 +25,8 @@
     "Remove this element from the UI. Delete its JSX/HTML node in the source component and clean up any props, state, handlers, imports, or styles that become unused as a result, without breaking sibling layout.";
   const FIX_TASK_TEXT =
     "Debug and fix this element's behavior. Trace its event handlers (onClick/onSubmit/onChange), state updates, props, and any related async/API calls in the source component to resolve why it is not working as expected.";
+  const REDESIGN_TASK_TEXT =
+    "Redesign the selected element with a distinctly different layout and visual hierarchy. Start from its purpose and the user's primary action. Rethink grouping, spacing, typography and interaction feedback instead of just changing colors. Use the project's existing components and design tokens. Preserve content, data bindings, behavior, keyboard access and RTL support. Implement the best alternative in the source, scope changes to this usage, and verify mobile and desktop layouts, focus states and contrast.";
   const ui = createInspectorUI(dismissGroup);
   const settings = { detail: "compact", shortcuts: VamberKeys.defaults };
   let hoveredElement = null;
@@ -844,21 +846,29 @@
 
   const placeholder = "[ __________ ]";
   let copying = false;
-  async function copyScreenshot(element) {
+  async function copyScreenshot(element, text) {
     if (window !== top) throw Error("Select an element in the main page, outside embedded frames.");
     if (window.visualViewport?.scale !== 1) throw Error("Reset pinch zoom and retry.");
     document.querySelector("#vamber-ai-toast-host")?.shadowRoot?.querySelector(".toast")?.classList.remove("visible");
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    const box = { ...element.getBoundingClientRect().toJSON(), viewportWidth: innerWidth, viewportHeight: innerHeight };
-    const result = await chrome.runtime.sendMessage({type: "CAPTURE_ELEMENT", box});
+    if (!element.isConnected) throw Error("The selected element is gone. Select it again.");
+    const overlays = [document.querySelector("vamber-ai-tools"), ...copiedBatch.map(item => item.indicator), document.getElementById("vamber-ai-toast-host")].filter(Boolean);
+    let result;
+    try {
+      for (const node of overlays) node.style.setProperty("opacity", "0", "important");
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const box = { ...element.getBoundingClientRect().toJSON(), viewportWidth: innerWidth, viewportHeight: innerHeight };
+      result = await chrome.runtime.sendMessage({type: "CAPTURE_ELEMENT", box});
+    } finally {
+      for (const node of overlays) node.style.setProperty("opacity", "1", "important");
+    }
     if (!result?.png) throw Error(result?.error || "Could not capture the element.");
     if (!navigator.clipboard?.write) {
-      const response = await chrome.runtime.sendMessage({type:"COPY_CAPTURE", png:result.png});
+      const response = await chrome.runtime.sendMessage({type:"COPY_CAPTURE", png:result.png, text});
       if (!response?.ok) throw Error("Could not copy the screenshot. Retry in the active tab.");
       return;
     }
     const png = new Blob([Uint8Array.from(atob(result.png), char => char.charCodeAt(0))], {type:"image/png"});
-    await navigator.clipboard.write([new ClipboardItem({"image/png": png})]);
+    await navigator.clipboard.write([new ClipboardItem({"image/png": png, "text/plain": new Blob([text], {type:"text/plain"})})]);
   }
 
   async function write(text, commit, screenshot) {
@@ -866,11 +876,11 @@
     copying = true;
     const start = revision;
     try {
-      if (screenshot) await copyScreenshot(screenshot);
+      if (screenshot) await copyScreenshot(screenshot, text);
       else await copyText(text);
       if (start !== revision) return false;
       commit();
-      if (screenshot) showToast(true, "Screenshot copied", "Paste the PNG into an app that accepts images.");
+      if (screenshot) showToast(true, "Screenshot and task copied", "Paste into an app that accepts images and text.");
       else showToast(true);
       return true;
     } catch (error) {
@@ -901,10 +911,11 @@
 
   function copyGroup() {
     const text = requestText(copiedBatch);
+    const screenshot = copiedBatch.find(item => item.screenshot)?.element;
     return write(text, () => {
       // Keep edits made while the clipboard operation was pending.
       if (text === requestText(copiedBatch)) dismissGroup();
-    });
+    }, screenshot);
   }
 
   function renderSelection(next, undoing = false) {
@@ -929,19 +940,23 @@
   function select(element, action = "", anchor = null) {
     if (!element || copying || element.localName.startsWith("vamber-ai-")) return;
     clearHover();
-    if (!action || action === "append") {
+    if (!action || action === "append" || action === "capture") {
       const previous = copiedBatch.find(item => item.element === element);
       const item = previous || { element, context: getElementContext(element), task: "", multi: action === "append" };
       const next = previous ? copiedBatch.filter(entry => entry !== item) : [...copiedBatch, item];
       if (action === "append") return renderSelection(next);
+      if (action === "capture") {
+        for (const other of copiedBatch) other.screenshot = false;
+        item.screenshot = true;
+        item.context = getElementContext(element);
+      }
       item.anchor = anchor;
       ui.note(item, () => renderSelection(copiedBatch.filter(entry => entry !== item)));
       renderSelection(previous ? copiedBatch : next);
       return;
     }
-    const tasks = { remove: DELETE_TASK_TEXT, fix: FIX_TASK_TEXT };
-    return write(action === "capture" ? "" : getElementContext(element, tasks[action] || placeholder), () => flashSuccess(element),
-      action === "capture" ? element : null);
+    const tasks = { remove: DELETE_TASK_TEXT, fix: FIX_TASK_TEXT, redesign: REDESIGN_TASK_TEXT };
+    return write(getElementContext(element, tasks[action] || placeholder), () => flashSuccess(element));
   }
 
   function inspecting(event) {

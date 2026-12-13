@@ -35,7 +35,7 @@ const path = require("node:path");
     const noteKeys = options.locator(".shortcut-row").first().locator(".shortcut-keys");
     assert.equal(await noteKeys.textContent(), "Alt + Click OR F2");
     assert.deepEqual(await options.locator(".shortcut-desc").allTextContents(),
-      ["Task", "Multi task", "Delete task", "Fix task", "Screenshot task"]);
+      ["Task", "Multi task", "Delete task", "Fix task", "Screenshot task", "Redesign task"]);
     assert.equal(await options.locator(".header-actions #configure svg").count(), 1);
     await options.evaluate(async () => {
       const { shortcuts } = await chrome.storage.sync.get("shortcuts");
@@ -93,8 +93,10 @@ const path = require("node:path");
         '<div style="width:142px;height:72px;background:#12ab34"></div><textarea></textarea>'}));
       await page.goto(url);
       await page.bringToFront();
+      await page.evaluate(() => {document.querySelector("div").__svelte_meta = {loc:{file:"src/Card.svelte",line:42}};});
       await page.evaluate(() => document.addEventListener("paste", async event => {
         event.preventDefault();
+        window.taskText = event.clipboardData.getData("text/plain");
         const file = event.clipboardData.files[0];
         if (!file) return window.pasted = "No image";
         const bitmap = await createImageBitmap(file);
@@ -104,11 +106,14 @@ const path = require("node:path");
       }));
       await page.locator("div").hover();
       await page.keyboard.press("Shift+s");
+      await page.keyboard.insertText("غيّر اللون");
+      await page.keyboard.press("Control+c");
       await page.waitForSelector("vamber-ai-toast",{state:"attached",timeout:9000});
       console.log(protocol, await page.locator("vamber-ai-toast .toast").textContent());
       await page.locator("textarea").focus();
       await page.keyboard.press("Control+v");
       await page.waitForFunction(() => window.pasted, null, {timeout:3000});
+      assert.match(await page.evaluate(() => window.taskText), /غيّر اللون[\s\S]*src\/Card.svelte:42/);
       assert.deepEqual(await page.evaluate(() => window.pasted), ["image/png",142,72,18,171,52,255]);
     }
     assert.equal(await options.locator("#site").count(), 0);
