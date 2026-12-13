@@ -915,11 +915,7 @@
     }
     for (const item of next) item.indicator ??= createIndicator(item.element, SELECT_COLOR, 2);
     copiedBatch = next;
-    ui.batch(next, {
-      copy: copyGroup,
-      undo: undoStack.length ? () => renderSelection(undoStack.pop(), true) : null,
-      clear: dismissGroup
-    });
+    ui.batch(next);
   }
 
   function select(element, action = "", anchor = null) {

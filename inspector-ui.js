@@ -8,7 +8,7 @@ function createInspectorUI() {
     section {position:fixed;background:#0c1526;color:#eef6ff;border:1px solid #30425a;border-radius:13px;
       box-shadow:0 10px 32px #0005;font:500 13px/1.45 system-ui,sans-serif;padding:12px;max-width:calc(100vw - 16px)}
     section:not([hidden]) {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    #bar {pointer-events:auto;bottom:10px;left:50%;transform:translateX(-50%);width:460px;z-index:3;padding:6px}
+    #bar {pointer-events:auto;bottom:10px;left:50%;transform:translateX(-50%);width:280px;z-index:3;padding:0;border:0;border-radius:8px}
     .note {width:188px;pointer-events:auto;padding:2px 3px;background:#080f1c;border-radius:9px;box-shadow:0 4px 14px #0003}
     .note:not([hidden]) {gap:1px;flex-wrap:nowrap}
     .note:focus-within {z-index:2;border-color:#6ee7b7}
@@ -19,21 +19,11 @@ function createInspectorUI() {
     .note button.pin {color:#6ee7b7}
     .note button.summary {order:-1;flex:1;min-width:0;display:block;padding:2px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
     .note [hidden] {display:none!important}
-    #bar:not([hidden]) {gap:5px}
-    #bar textarea {flex:1;min-width:140px;line-height:19px}
+    #bar textarea {min-width:0;line-height:19px;padding:6px 9px}
     #bar textarea::placeholder {color:#93a6c2}
-    #bar button {padding:7px 9px;font:600 12px system-ui;white-space:nowrap}
-    #bar button:disabled {opacity:.45;cursor:default}
-    #bar .primary:hover {background:#96f8ce}
-    #bar .clear:hover {background:#4b2330;color:#ffb3bc}
-    @media(max-width:415px) {
-      #bar:not([hidden]) {justify-content:flex-end}
-      #bar textarea {flex:1 1 100%;min-width:0}
-    }
     textarea {width:100%;padding:5px 7px;font:13px/1.35 system-ui;color:inherit;background:#080f1c;border:1px solid #374b68;border-radius:8px;resize:none}
     button {font:inherit;background:#1e3047;color:inherit;padding:7px 11px;border:0;border-radius:7px;cursor:pointer}
     button:hover {background:#304964}
-    button.primary {background:#6ee7b7;color:#08231a;font-weight:700}
     :focus-visible {outline:2px solid #67e8f9;outline-offset:2px}
   `;
   root.append(style);
@@ -83,16 +73,6 @@ function createInspectorUI() {
   task.dir = "auto";
   task.placeholder = "Task for all elements…";
   task.setAttribute("aria-label", "Group task");
-  const undo = button(bar, "Ctrl + Z", null);
-  undo.title = "Undo last selection";
-  const clear = button(bar, "Esc", null);
-  clear.className = "key clear";
-  clear.title = "Discard all notes (Esc)";
-  clear.setAttribute("aria-label", clear.title);
-  const copy = button(bar, "Ctrl + C", null);
-  copy.className = "key primary";
-  copy.title = "Copy all and close (Ctrl + C)";
-  copy.setAttribute("aria-label", copy.title);
   bar.onkeydown = event => event.stopPropagation();
 
   function layout() {
@@ -188,7 +168,7 @@ function createInspectorUI() {
       const field = root.activeElement;
       return field instanceof HTMLTextAreaElement && field.selectionStart !== field.selectionEnd;
     },
-    batch(items, actions) {
+    batch(items) {
       for (const [item, card] of cards) {
         if (!items.includes(item)) {
           card.node.remove();
@@ -205,10 +185,6 @@ function createInspectorUI() {
           cards.set(item, item.card);
         }
       });
-      undo.onclick = actions.undo;
-      undo.disabled = !actions.undo;
-      copy.onclick = actions.copy;
-      clear.onclick = actions.clear;
       layout();
     }
   };
