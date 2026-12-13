@@ -22,6 +22,7 @@ function createInspectorUI() {
     #bar {padding:4px 7px;font-size:12px;bottom:10px;z-index:3}
     #bar:not([hidden]) {gap:5px;padding:6px 8px;align-items:center}
     #bar button {display:grid;place-items:center;width:31px;height:31px;padding:0;flex:none}
+    #bar button[hidden] {display:none}
     #bar button:disabled {opacity:.4;cursor:default}
     #bar button.key {width:auto;padding:0 9px;font:600 12px system-ui;white-space:nowrap}
     #bar svg {width:17px;height:17px;stroke-linejoin:round}
@@ -106,6 +107,10 @@ function createInspectorUI() {
   copy.className = "key primary";
   copy.title = "Copy all and close (Ctrl + C)";
   copy.setAttribute("aria-label", copy.title);
+  const copySelection = icon(bar, copy.title, "M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2", () => copy.click());
+  copySelection.className = "primary";
+  const cancelSelection = icon(bar, "Clear selection (Esc)", "M6 6l12 12M18 6L6 18", () => clear.click());
+  cancelSelection.className = "clear";
   bar.onkeydown = event => {
     event.stopPropagation();
     if (event.target === task && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -229,7 +234,10 @@ function createInspectorUI() {
           cards.set(item, item.card);
         }
       });
-      const label = cards.size === items.length ? "note" : "selected";
+      const selection = cards.size < items.length;
+      copy.hidden = clear.hidden = selection;
+      copySelection.hidden = cancelSelection.hidden = !selection;
+      const label = selection ? "selected" : "note";
       const amount = items.length + " " + label + (label === "note" && items.length !== 1 ? "s" : "");
       updateCount = () => {
         count.textContent = amount + " · " + actions.text().length.toLocaleString() + " chars";

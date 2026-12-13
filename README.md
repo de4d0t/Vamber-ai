@@ -23,13 +23,13 @@ Choose **OFF** in the popup to pause Vamber across all sites on this device. Sel
 | F2 | Open a quick note at the pointer without clicking or holding Shift |
 | Shift + C | Copy the element under the pointer without clicking |
 | Shift + Click | Add or reopen a note beside the element |
-| Shift + A | Toggle an element in the current selection and copy the group |
+| Shift + A | Toggle an element in the current selection |
 | Shift + D / Shift + F | Copy a delete or fix task |
 | Shift + S | Copy visible element image and text together |
 | Hold Shift + arrows | Move to parent, first child or siblings |
 | Shift + Enter | Copy highlighted element |
 
-Hold Shift to see just the green outline. Source details stay in the copied text. Point at an element and press the shortcut directly. For multiple selections, hold Shift and tap A once per element. Tap A again over a selected element to deselect it.
+Hold Shift to see just the green outline. Source details stay in the copied text. Point at an element and press the shortcut directly. For multiple selections, hold Shift and tap A once per element. Tap A again over a selected element to deselect it. The bottom-center bar appears on the first selection. Enter one task for the group, then use the copy icon, Enter or Ctrl + C. Selecting alone leaves the clipboard unchanged. Use × or Esc to cancel.
 
 ### Request several edits
 

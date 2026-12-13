@@ -929,10 +929,7 @@
       const previous = copiedBatch.find(item => item.element === element);
       const item = previous || { element, context: getElementContext(element), task: "" };
       const next = previous ? copiedBatch.filter(entry => entry !== item) : [...copiedBatch, item];
-      if (action === "append") {
-        if (!next.length) return renderSelection([]);
-        return write(requestText(next), () => renderSelection(next));
-      }
+      if (action === "append") return renderSelection(next);
       item.anchor = anchor;
       ui.note(item, () => renderSelection(copiedBatch.filter(entry => entry !== item)));
       renderSelection(previous ? copiedBatch : next);
