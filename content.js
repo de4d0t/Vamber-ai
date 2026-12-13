@@ -31,7 +31,7 @@
   let hoverOverlay = null;
   let activeActionKey = "";
   let copiedBatch = [];
-  let batchTask = "";
+  let ready = false;
   let pointer = { x: 0, y: 0 };
   let lastCandidateRefresh = 0;
   let transparentCandidates = [];
@@ -46,19 +46,26 @@
 
   chrome.storage.sync.get(settings).then(saved => {
     Object.assign(settings, saved);
-    enabled = true;
+    settings.shortcuts = VamberKeys.normalize(saved.shortcuts);
+    ready = true;
   });
-  chrome.storage.local.get(pauseKey).then(saved => { paused = Boolean(saved[pauseKey]); });
+  chrome.storage.local.get([pauseKey, "enabled"]).then(saved => {
+    paused = Boolean(saved[pauseKey]);
+    enabled = saved.enabled !== false;
+  });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes[pauseKey]) {
-      paused = Boolean(changes[pauseKey].newValue);
+    if (area === "local" && (changes[pauseKey] || changes.enabled)) {
+      if (changes[pauseKey]) paused = Boolean(changes[pauseKey].newValue);
+      if (changes.enabled) enabled = changes.enabled.newValue !== false;
     } else if (area === "sync" && (changes.shortcuts || changes.detail)) {
-      if (changes.shortcuts) settings.shortcuts = changes.shortcuts.newValue || VamberKeys.defaults;
+      if (changes.shortcuts) settings.shortcuts = VamberKeys.normalize(changes.shortcuts.newValue);
       if (changes.detail) settings.detail = changes.detail.newValue || "compact";
     } else return;
     activeActionKey = "";
     clearHover();
-    clearBatch();
+    revision++;
+    ui.visible(enabled && !paused);
+    refreshIndicators();
   });
 
   function shorten(value, limit) {
@@ -505,8 +512,7 @@
   }
 
   function getElementContext(element, taskText = "[ __________ ]") {
-    const currentDetail = settings.detail;
-    const isDetailed = ["detailed", "design", "debug"].includes(currentDetail);
+    const isDetailed = VamberKeys.detailMode(settings.detail) === "detailed";
     const tag = element.tagName.toLowerCase();
     const selector = getUniqueSelector(element);
 
@@ -550,8 +556,7 @@
     } else if (fw?.component) {
       lines.push(`- Component: ${fw.component}`);
     }
-    if (currentDetail === "minimal") return [...lines, "- Selector: `" + selector + "`"].join("\n");
-    if (currentDetail === "debug") {
+    if (isDetailed) {
       const events = ["click", "input", "change", "submit", "keydown", "focus"].filter(name => typeof element["on" + name] === "function");
       lines.push("- State: " + (element.matches(":focus") ? "focused" : "unfocused") + (element.matches(":disabled") ? ", disabled" : ""));
       if (events.length) lines.push("- DOM event properties: " + events.join(", "));
@@ -654,7 +659,6 @@
       ].filter(Boolean);
       lines.push(`- Layout: ${metrics.join(" | ")}`);
 
-      if (currentDetail !== "detailed") return lines.join("\n");
       const htmlTarget = isInsideInteractive ? interactive : element;
       const htmlPrefix = isInsideInteractive ? "Parent HTML" : "HTML";
       lines.push(`- ${htmlPrefix}: \`${cleanHtmlSnippet(htmlTarget, htmlTarget === element)}\``);
@@ -820,15 +824,6 @@
     hoveredElement = null;
   }
 
-  function clearBatch() {
-    revision++;
-    ui.close();
-    for (const item of copiedBatch) item.indicator.remove();
-    copiedBatch = [];
-    batchTask = "";
-    ui.batch(0);
-  }
-
   function showHover(element) {
     if (!element?.isConnected) return clearHover();
     if (element !== hoveredElement) {
@@ -843,8 +838,9 @@
 
   function refreshIndicators() {
     if (hoveredElement) showHover(hoveredElement);
+    if (enabled && !paused) ui.layout();
     for (const item of copiedBatch) {
-      item.indicator.style.visibility = item.element.isConnected ? "visible" : "hidden";
+      item.indicator.style.setProperty("display", enabled && !paused && item.element.isConnected ? "block" : "none", "important");
       if (item.element.isConnected) placeIndicator(item.indicator, item.element);
     }
   }
@@ -857,14 +853,6 @@
 
   const placeholder = "[ __________ ]";
   let copying = false;
-  async function remember(text) {
-    if (chrome.extension?.inIncognitoContext || text.length > 100000) return;
-    const { historyDays = 0, historyItems = [] } = await chrome.storage.local.get(["historyDays", "historyItems"]);
-    if (!historyDays) return;
-    const items = historyItems.filter(item => Date.now() - item.time < historyDays * 86400000 && item.text !== text);
-    await chrome.storage.local.set({historyItems: [{time: Date.now(), text}, ...items.slice(0, 19)]});
-  }
-
   async function copyScreenshot(element, text) {
     if (window !== top || !navigator.clipboard?.write || window.visualViewport?.scale !== 1) throw Error("Capture unavailable");
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -882,7 +870,6 @@
     try {
       if (screenshot) await copyScreenshot(screenshot, text);
       else await copyText(text);
-      void remember(text).catch(() => {});
       if (start !== revision) return false;
       commit();
       showToast(true);
@@ -896,56 +883,46 @@
     }
   }
 
-  function updateBatch(next, task = batchTask) {
-    if (!next.length) {
-      clearBatch();
-      return;
-    }
-    const blocks = ["Task: " + (task || placeholder)];
-    next.forEach(({ context }, index) => {
-      const [header, , page, ...details] = context.split("\n");
-      const lines = [header.replace("## Element:", "## Element " + (index + 1) + ":")];
-      if (!index || page !== next[0].context.split("\n")[2]) lines.push(page);
-      blocks.push([...lines, ...details].join("\n"));
+  function requestText(items) {
+    const blocks = ["Apply the following changes together:"];
+    items.forEach(({ context, task }, index) => {
+      const [header, , ...details] = context.split("\n");
+      blocks.push([header.replace("## Element:", "## Element " + (index + 1) + ":"),
+        "Task: " + (task?.trim() || placeholder), ...details].join("\n"));
     });
-    const text = blocks.join("\n\n");
-    return write(text, () => {
-      for (const item of copiedBatch) if (!next.includes(item)) item.indicator.remove();
-      for (const item of next) item.indicator ??= createIndicator(item.element, SELECT_COLOR, 2);
-      copiedBatch = next;
-      batchTask = task;
-      ui.batch(next.length, text.length,
-        () => updateBatch(next.slice(0, -1)),
-        () => ui.edit("Task for " + next.length + " selected", task, value => updateBatch(next, value)),
-        () => updateBatch(next), clearBatch);
-    });
+    return blocks.join("\n\n");
   }
 
-  function select(element) {
-    if (!element || copying) return;
+  function renderSelection(next) {
+    revision++;
+    for (const item of copiedBatch) if (!next.includes(item)) item.indicator.remove();
+    for (const item of next) item.indicator ??= createIndicator(item.element, SELECT_COLOR, 2);
+    copiedBatch = next;
+    ui.batch(next, () => write(requestText(copiedBatch), () => {}));
+  }
+
+  function select(element, action = activeActionKey) {
+    if (!element || copying || element.localName.startsWith("vamber-ai-")) return;
     clearHover();
-    if (activeActionKey === "append") {
+    if (!action || action === "append") {
       const previous = copiedBatch.find(item => item.element === element);
-      return updateBatch(previous ? copiedBatch.filter(item => item !== previous)
-        : [...copiedBatch, { element, context: getElementContext(element) }]);
+      const item = previous || { element, context: getElementContext(element), task: "" };
+      const next = previous ? copiedBatch.filter(entry => entry !== item) : [...copiedBatch, item];
+      if (action === "append") {
+        if (!next.length) return renderSelection([]);
+        return write(requestText(next), () => renderSelection(next));
+      }
+      ui.note(item, () => renderSelection(copiedBatch.filter(entry => entry !== item)));
+      renderSelection(previous ? copiedBatch : next);
+      return;
     }
-    const tasks = {
-      remove: DELETE_TASK_TEXT, fix: FIX_TASK_TEXT,
-      mobile: "Improve this element’s mobile layout and touch usability while preserving desktop behavior.",
-      design: "Redesign this element to match the surrounding visual style, preserving behavior and accessibility."
-    };
-    const copy = task => write(getElementContext(element, task), () => {
-      clearBatch();
-      flashSuccess(element);
-    }, activeActionKey === "capture" ? element : null);
-    if (activeActionKey === "edit") {
-      activeActionKey = "";
-      ui.edit("Edit task · " + element.localName, "", copy);
-    } else copy(tasks[activeActionKey] || placeholder);
+    const tasks = { remove: DELETE_TASK_TEXT, fix: FIX_TASK_TEXT };
+    return write(getElementContext(element, tasks[action] || placeholder), () => flashSuccess(element),
+      action === "capture" ? element : null);
   }
 
   function inspecting(event) {
-    return enabled && !paused && !ui.owns(event) && !ui.editing() &&
+    return ready && enabled && !paused && !ui.owns(event) &&
       VamberKeys.matches(event, settings.shortcuts.modifier);
   }
 
@@ -980,10 +957,9 @@
     if (action) {
       event.preventDefault();
       if (event.repeat) return;
-      if (action === "reset") {
-        activeActionKey = "";
-        clearHover();
-        clearBatch();
+      if (action === "copy") {
+        event.stopImmediatePropagation();
+        select(resolvePointerTarget(), "copy");
       } else activeActionKey = action;
       return;
     }
@@ -995,7 +971,7 @@
       if (next && !next.localName.startsWith("vamber-ai-")) showHover(next);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      select(hoveredElement);
+      select(hoveredElement, activeActionKey || "copy");
     }
   }, true);
 

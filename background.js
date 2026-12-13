@@ -7,7 +7,7 @@ const CHECK_PERIOD_MINUTES = 60;
 const DEFAULT_TITLE = "Vamber AI — UI Context";
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.storage.local.remove(["otaContentScript", "githubUpdate"]);
+  chrome.storage.local.remove(["otaContentScript", "githubUpdate", "historyDays", "historyItems"]);
   scheduleReleaseChecks();
   checkForUpdate();
 });
@@ -20,7 +20,6 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === RELEASE_CHECK_ALARM) {
     checkForUpdate();
-    pruneHistory();
   }
 });
 
@@ -142,10 +141,4 @@ function compareVersions(left, right) {
     if (difference !== 0) return Math.sign(difference);
   }
   return 0;
-}
-
-async function pruneHistory() {
-  const { historyDays = 0, historyItems = [] } = await chrome.storage.local.get(["historyDays", "historyItems"]);
-  const fresh = historyItems.filter(entry => Date.now() - entry.time < historyDays * 86400000);
-  if (fresh.length !== historyItems.length) await chrome.storage.local.set({ historyItems: fresh });
 }

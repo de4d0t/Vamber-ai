@@ -16,30 +16,29 @@ The cyan **NEW** badge compares the installed manifest with GitHub every hour. C
 
 ## Shortcuts and sites
 
-Open **Shortcuts & history** in the popup to replace Shift with Alt, Ctrl, Meta or a combination. Set individual letters to Off to disable them. Save to apply immediately. Keys use physical positions on the keyboard. Some browser or OS shortcuts take precedence. Use **Pause on** in the popup to leave all shortcuts to the current hostname, including embedded frames. Pauses are local. Shortcuts and detail mode sync with Chrome.
+Use the switch at the top of the popup to turn Vamber on or off across all sites. **Pause on** pauses one hostname. These settings are local. **Customize shortcuts** lets you replace Shift and change or disable action keys. Valid changes apply immediately and sync with Chrome. Keys follow physical positions even with Arabic layouts. Some browser or OS shortcuts may take priority.
 
 | Default | Action |
 | --- | --- |
-| Shift + Click | Copy context |
-| Shift + E + Click | Write a task, Enter to copy, Shift + Enter for a new line |
-| Shift + A + Click | Toggle an element in the selection. Keep holding both keys for multiple clicks |
-| Shift + R | Clear selection without changing clipboard contents |
-| Shift + D / F + Click | Delete or fix task |
-| Shift + M / C + Click | Mobile layout or redesign task |
+| Shift + C | Copy the element under the pointer without clicking |
+| Shift + Click | Add or reopen a note beside the element |
+| Shift + A + Click | Toggle an element in the current selection and copy the group |
+| Shift + D / F + Click | Copy a delete or fix task |
 | Shift + S + Click | Copy visible element image and text together |
 | Hold Shift + arrows | Move to parent, first child or siblings |
 | Shift + Enter | Copy highlighted element |
-| Escape | Close task editor or dismiss preview |
 
-Hold the activation key to see dimensions and available component/source information. The selection toolbar shows character count, Undo, Edit task, Copy and Clear. Removing the final selection leaves the previous clipboard contents intact.
+### Request several edits
+
+Add a note to each element. Click the disk icon or press Enter to collapse a note to one line. Use Shift + Enter inside a note for a new line. Click the summary to edit or × to remove that note. **Copy all** puts the current drafts and element details together in one request. Copying one element with Shift + C leaves the group intact.
+
+Notes and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides notes until you turn it on again or reload. Embedded frames have separate selections.
 
 For screenshots, open the popup once on the current tab to grant activeTab access. Use the main HTTPS page at normal pinch zoom. Only the visible rectangle is captured, including anything overlapping it. Pasting apps choose which clipboard format they accept. Screenshots may contain private information.
 
 ## Context and privacy
 
-Choose Minimal for source and selector, Compact for general use, Detailed for filtered HTML, Design for visual metrics or Debug for state and available DOM event properties. Framework event handlers may not be visible. Form values, editable text and URL queries/fragments are filtered from common paths. Always review output before sharing.
-
-Local history is off by default. Enable it under **Shortcuts & history** for up to 20 recent distinct text copies, searchable and removable. Retain entries for 1, 7 or 30 days. Expiry runs hourly and when opening history. Images, incognito copies and texts over 100,000 characters are excluded. Disabling clears the history.
+Choose Compact for everyday use or Detailed for layout, available DOM event properties and filtered HTML. Review text before sharing. Vamber does not keep a copy history. Updating from 1.10.0 removes previously stored history.
 
 ## Testing
 

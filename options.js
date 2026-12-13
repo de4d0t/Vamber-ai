@@ -17,7 +17,7 @@ for (const [action, title] of Object.entries(labels)) {
 }
 
 function validate() {
-  document.querySelector("#preview").textContent = display(modifier.value) + " + Click to copy";
+  document.querySelector("#preview").textContent = display(modifier.value) + " + Click to add a note";
   const used = Object.keys(labels).map(name => fields[name].value).filter(Boolean);
   for (const name of Object.keys(labels)) {
     const field = fields[name];
@@ -32,20 +32,14 @@ function fill(keys) {
   for (const [name, field] of Object.entries(fields)) field.value = keys[name] ?? defaults[name];
   validate();
 }
-chrome.storage.sync.get({ shortcuts: defaults }).then(({ shortcuts }) => fill(shortcuts));
-form.onchange = validate;
-document.querySelector("#reset").onclick = () => {
-  fill(defaults);
-  statusLine.textContent = "Defaults restored. Save to apply.";
-};
-form.onsubmit = async event => {
-  event.preventDefault();
+chrome.storage.sync.get({ shortcuts: defaults }).then(({ shortcuts }) => fill(VamberKeys.normalize(shortcuts)));
+form.onchange = async () => {
   if (!validate()) return;
   const shortcuts = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value]));
   try {
     await chrome.storage.sync.set({ shortcuts });
-    statusLine.textContent = "Saved. Shortcuts are active in open tabs.";
+    statusLine.textContent = "Applied to open tabs.";
   } catch {
-    statusLine.textContent = "Could not save shortcuts. Please retry.";
+    statusLine.textContent = "Could not apply shortcuts. Please retry.";
   }
 };

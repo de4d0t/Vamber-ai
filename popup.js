@@ -30,10 +30,7 @@ downloadButton.addEventListener("click", () => {
 let releaseLink;
 
 function defaultHintText() {
-  return {
-    compact: "Compact to save tokens", detailed: "Includes filtered HTML",
-    minimal: "Source and selector", design: "Styles and layout", debug: "Props, state and events"
-  }[selectedDetail];
+  return selectedDetail === "detailed" ? "Includes filtered HTML" : "Compact to save tokens";
 }
 
 function showTemporaryStatus(text, durationMs = 2400) {
@@ -93,7 +90,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 function selectDetail(detail, save) {
-  selectedDetail = detailOptions.some(button => button.dataset.detail === detail) ? detail : "compact";
+  selectedDetail = VamberKeys.detailMode(detail);
   for (const button of detailOptions) {
     const active = button.dataset.detail === selectedDetail;
     button.classList.toggle("selected", active);
@@ -134,17 +131,17 @@ function renderUpdateStatus(result) {
 
 document.querySelector("#configure").onclick = () => chrome.runtime.openOptionsPage();
 function renderKeys(saved) {
-  const keys = { ...VamberKeys.defaults, ...saved };
+  const keys = VamberKeys.normalize(saved);
   const list = document.querySelector(".shortcuts-list");
   list.replaceChildren();
-  for (const [name, label] of Object.entries({ copy: "Copy context", ...VamberKeys.labels })) {
-    if (name !== "copy" && !keys[name]) continue;
+  for (const [name, label] of Object.entries({ note: "Add a note", ...VamberKeys.labels })) {
+    if (name !== "note" && !keys[name]) continue;
     const row = document.createElement("div");
     row.className = "shortcut-row";
     const key = document.createElement("span");
     key.className = "shortcut-keys";
     const badge = document.createElement("kbd");
-    badge.textContent = [VamberKeys.display(keys.modifier), keys[name], name !== "reset" && "Click"].filter(Boolean).join(" + ");
+    badge.textContent = [VamberKeys.display(keys.modifier), keys[name], name !== "copy" && "Click"].filter(Boolean).join(" + ");
     key.append(badge);
     const desc = document.createElement("span");
     desc.className = "shortcut-desc";
@@ -168,4 +165,16 @@ chrome.tabs.query({active:true, currentWindow:true}).then(async ([tab]) => {
   checkbox.onchange = () => checkbox.checked ? chrome.storage.local.set({ [key]: true }) : chrome.storage.local.remove(key);
   site.querySelector("span").textContent = hostname;
   site.hidden = false;
+});
+
+const power = document.querySelector("#enabled");
+function renderPower(on) {
+  power.checked = on;
+  power.disabled = false;
+  document.querySelector(".brand p").textContent = on ? "UI context assistant" : "Off on all sites";
+}
+chrome.storage.local.get({ enabled: true }).then(data => renderPower(data.enabled));
+power.onchange = () => chrome.storage.local.set({ enabled: power.checked });
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.enabled) renderPower(changes.enabled.newValue !== false);
 });

@@ -15,6 +15,7 @@
         <p>UI context assistant</p>
       </div>
       <div class="header-actions">
+        <input type="checkbox" role="switch" id="enabled" aria-label="Enable Vamber AI on all sites" title="Enable Vamber AI on all sites" disabled>
         <button class="update-icon available hidden" id="downloadButton" type="button" aria-label="Download new update" title="Download new update">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>
           <span class="update-dot" aria-hidden="true"></span>
@@ -38,12 +39,9 @@
         <button class="detail-option detailed" type="button" data-detail="detailed" aria-pressed="false">
           <span class="option-title">Detailed</span>
         </button>
-        <button class="detail-option" type="button" data-detail="minimal">Minimal</button>
-        <button class="detail-option" type="button" data-detail="design">Design</button>
-        <button class="detail-option" type="button" data-detail="debug">Debug</button>
       </div>
       <div class="shortcuts-list" aria-label="Keyboard shortcuts"></div>
-      <button id="configure" type="button">Shortcuts &amp; history ↗</button>
+      <button id="configure" type="button">Customize shortcuts ↗</button>
       <label id="site" hidden><input type="checkbox"> Pause on <span></span></label>
     </section>
 

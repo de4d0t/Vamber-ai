@@ -29,8 +29,7 @@ $filesToInclude = @(
     "popup.js",
     "options.html",
     "options.css",
-    "options.js",
-    "history.js"
+    "options.js"
 )
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
