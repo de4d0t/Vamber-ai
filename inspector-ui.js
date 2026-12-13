@@ -1,4 +1,4 @@
-function createInspectorUI() {
+function createInspectorUI(cancelGroup) {
   const host = document.createElement("vamber-ai-tools");
   host.style.cssText = "all:initial!important;position:fixed!important;inset:0!important;pointer-events:none!important;z-index:2147483647!important";
   const root = host.attachShadow({ mode: "closed" });
@@ -8,19 +8,18 @@ function createInspectorUI() {
     section {position:fixed;background:#0c1526;color:#eef6ff;border:1px solid #30425a;border-radius:13px;
       box-shadow:0 10px 32px #0005;font:500 13px/1.45 system-ui,sans-serif;padding:12px;max-width:calc(100vw - 16px)}
     section:not([hidden]) {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    #bar {pointer-events:auto;bottom:10px;left:50%;transform:translateX(-50%);width:280px;z-index:3;padding:0;border:0;border-radius:8px}
-    .note {width:188px;pointer-events:auto;padding:2px 3px;background:#080f1c;border-radius:9px;box-shadow:0 4px 14px #0003}
-    .note:not([hidden]) {gap:1px;flex-wrap:nowrap}
-    .note:focus-within {z-index:2;border-color:#6ee7b7}
-    .note textarea {order:-1;flex:1;min-width:0;outline:none;border:none;background:transparent;padding:3px 5px;font-size:12px;line-height:17px}
-    .note textarea::placeholder {color:#93a6c2}
-    .note button {flex:none;padding:2px;background:transparent;display:grid;place-items:center;width:21px;height:22px;color:#b6c7df}
-    .note button:hover {background:#263953;color:white}
-    .note button.pin {color:#6ee7b7}
-    .note button.summary {order:-1;flex:1;min-width:0;display:block;padding:2px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
-    .note [hidden] {display:none!important}
-    #bar textarea {min-width:0;line-height:19px;padding:6px 9px}
-    #bar textarea::placeholder {color:#93a6c2}
+    #bar {pointer-events:auto;bottom:10px;left:50%;transform:translateX(-50%);width:280px;z-index:3}
+    .editor {width:188px;pointer-events:auto;padding:2px 3px;background:#080f1c;border-radius:9px;box-shadow:0 4px 14px #0003}
+    .editor:not([hidden]) {gap:1px;flex-wrap:nowrap}
+    .editor:focus-within {z-index:2;border-color:#6ee7b7}
+    .editor textarea {order:-1;flex:1;min-width:0;outline:none;border:none;background:transparent;padding:3px 5px;font-size:12px;line-height:17px}
+    .editor textarea::placeholder {color:#93a6c2}
+    .editor button {flex:none;padding:2px;background:transparent;display:grid;place-items:center;width:21px;height:22px;color:#b6c7df}
+    .editor button:hover {background:#263953;color:white}
+    .editor button.pin {color:#6ee7b7}
+    .editor button.summary {order:-1;flex:1;min-width:0;display:block;padding:2px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
+    .editor [hidden] {display:none!important}
+    #bar textarea {line-height:19px;padding:4px 6px;font-size:13px}
     textarea {width:100%;padding:5px 7px;font:13px/1.35 system-ui;color:inherit;background:#080f1c;border:1px solid #374b68;border-radius:8px;resize:none}
     button {font:inherit;background:#1e3047;color:inherit;padding:7px 11px;border:0;border-radius:7px;cursor:pointer}
     button:hover {background:#304964}
@@ -68,12 +67,8 @@ function createInspectorUI() {
     return node;
   }
 
-  const task = make("textarea", bar);
-  task.rows = 2;
-  task.dir = "auto";
-  task.placeholder = "Task for all elements…";
-  task.setAttribute("aria-label", "Group task");
-  bar.onkeydown = event => event.stopPropagation();
+  const group = createEditor(bar, cancelGroup, true);
+  const task = group.input;
 
   function layout() {
     const occupied = [];
@@ -117,23 +112,20 @@ function createInspectorUI() {
     }
   }
 
-  function note(item, remove) {
-    if (cards.has(item)) return cards.get(item).open();
-    attach();
-    const node = make("section", root);
-    node.className = "note";
+  function createEditor(node, remove, shared = false) {
+    node.classList.add("editor");
     const pin = icon(node, "Save for this page", "M4 3h12l5 5v13H3V3h1M8 3v6h8V3M7 21v-8h10v8", collapse);
     pin.className = "pin";
-    icon(node, "Remove note", "M6 6l12 12M18 6L6 18", remove);
+    icon(node, shared ? "Cancel selection" : "Remove note", "M6 6l12 12M18 6L6 18", remove);
     const input = make("textarea", node);
     input.rows = 2;
     input.dir = "auto";
-    input.placeholder = "Write a task…";
-    input.setAttribute("aria-label", "Task");
-    input.oninput = () => { item.task = input.value; };
+    input.placeholder = shared ? "Task for all elements…" : "Write a task…";
+    input.setAttribute("aria-label", shared ? "Group task" : "Task");
     const summary = button(node, "", open);
     summary.className = "summary";
     summary.dir = "auto";
+    summary.hidden = true;
     function open() {
       input.hidden = pin.hidden = false;
       summary.hidden = true;
@@ -150,11 +142,26 @@ function createInspectorUI() {
     }
     node.onkeydown = event => {
       event.stopPropagation();
-      if (event.target === input && !event.isComposing && event.key === "Enter" && !event.shiftKey) {
+      if (!shared && event.target === input && !event.isComposing && event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         collapse();
       }
     };
+    function reset() {
+      input.value = summary.textContent = summary.title = "";
+      input.hidden = pin.hidden = false;
+      summary.hidden = true;
+    }
+    return { input, open, reset };
+  }
+
+  function note(item, remove) {
+    if (cards.has(item)) return cards.get(item).open();
+    attach();
+    const node = make("section", root);
+    node.className = "note";
+    const {input, open} = createEditor(node, remove);
+    input.oninput = () => { item.task = input.value; };
     item.card = {node, open};
     cards.set(item, item.card);
     open();
@@ -176,7 +183,7 @@ function createInspectorUI() {
         }
       }
       bar.hidden = !items.some(item => item.multi);
-      if (bar.hidden) task.value = "";
+      if (bar.hidden) group.reset();
       else attach();
       items.forEach(item => {
         if (!item.card) return;

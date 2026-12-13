@@ -25,7 +25,7 @@
     "Remove this element from the UI. Delete its JSX/HTML node in the source component and clean up any props, state, handlers, imports, or styles that become unused as a result, without breaking sibling layout.";
   const FIX_TASK_TEXT =
     "Debug and fix this element's behavior. Trace its event handlers (onClick/onSubmit/onChange), state updates, props, and any related async/API calls in the source component to resolve why it is not working as expected.";
-  const ui = createInspectorUI();
+  const ui = createInspectorUI(dismissGroup);
   const settings = { detail: "compact", shortcuts: VamberKeys.defaults };
   let hoveredElement = null;
   let hoverOverlay = null;
