@@ -87,9 +87,12 @@ const fs = require("node:fs");
     await keys.insertText("سطر ثاني");
     assert.equal(await groupInput.inputValue(), "عدّل الاثنين\nسطر ثاني");
     assert.equal(await copied(), initial);
+    const handle = await bar.locator(".handle").boundingBox();
+    assert.ok(handle.y + handle.height <= position.y + 1);
+    assert.ok((await groupInput.boundingBox()).width >= position.width - 10);
     for (const icon of await bar.locator("button:visible svg").all()) {
       const bounds = await icon.boundingBox();
-      assert.ok(bounds.y - position.y < 9 && bounds.x > position.x + position.width - 50);
+      assert.ok(bounds.y + bounds.height < position.y && bounds.x >= handle.x);
     }
     await bar.locator(".pin").click();
     assert.ok(await groupInput.isHidden());
@@ -100,7 +103,10 @@ const fs = require("node:fs");
     assert.equal(await page.locator("vamber-ai-indicator").count(), 1);
     assert.equal(await groupInput.inputValue(), "عدّل الاثنين\nسطر ثاني");
     await page.setViewportSize({width:360,height:640});
-    assert.ok(await bar.evaluate(node => node.scrollWidth <= node.clientWidth));
+    for (const part of [bar, bar.locator(".handle"), groupInput]) {
+      const rect = await part.boundingBox();
+      assert.ok(rect.x >= 0 && rect.x + rect.width <= 360);
+    }
     await page.setViewportSize({width:1280,height:720});
     await groupInput.blur();
     await page.locator("#two").hover();

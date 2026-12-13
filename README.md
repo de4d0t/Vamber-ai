@@ -29,7 +29,7 @@ Use the power icon beside the update button to pause Vamber across all sites on 
 | Hold Shift + arrows | Move to parent, first child or siblings |
 | Shift + Enter | Copy highlighted element |
 
-Hold Shift to see just the green outline. Source details stay in the copied text. Point at an element and press the shortcut directly. For multiple selections, hold Shift and tap A once per element. Tap A again over a selected element to deselect it. Only Shift + A opens the bottom-center bar. Its two-row task field accepts new lines with Enter. **Ctrl + C** copies and closes the group, **Esc** cancels it, and **Ctrl + Z** undoes the last selection change. The disk icon in the upper-right corner collapses the task to a single line for this page. Click the text to edit again. The × icon cancels the group.
+Hold Shift to see just the green outline. Source details stay in the copied text. Point at an element and press the shortcut directly. For multiple selections, hold Shift and tap A once per element. Tap A again over a selected element to deselect it. Only Shift + A opens the bottom-center bar. Its two-row task field accepts new lines with Enter. **Ctrl + C** copies and closes the group, **Esc** cancels it, and **Ctrl + Z** undoes the last selection change. The disk icon on the tab above the upper-right corner collapses the task to a single line for this page. Click the text to edit again. The × icon cancels the group.
 
 ### Request several edits
 

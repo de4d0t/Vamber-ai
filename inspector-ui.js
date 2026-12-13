@@ -19,7 +19,13 @@ function createInspectorUI(cancelGroup) {
     .editor button.pin {color:#6ee7b7}
     .editor button.summary {order:-1;flex:1;min-width:0;display:block;padding:2px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
     .editor [hidden] {display:none!important}
-    #bar button:not(.summary) {align-self:flex-start}
+    #bar {border-top-right-radius:0}
+    #bar .handle {position:absolute;right:-1px;bottom:100%;display:flex;gap:2px;padding:2px 4px;
+      background:#142237;border:1px solid #30425a;border-bottom:0;border-radius:10px 10px 0 0;
+      box-shadow:0 -3px 8px #0002}
+    #bar:focus-within .handle {border-color:#6ee7b7}
+    #bar .handle button {width:22px;height:21px}
+    #bar .handle button:last-child:hover {color:#fda4af;background:#442030}
     #bar textarea {line-height:19px;padding:4px 6px;font-size:13px}
     textarea {width:100%;padding:5px 7px;font:13px/1.35 system-ui;color:inherit;background:#080f1c;border:1px solid #374b68;border-radius:8px;resize:none}
     button {font:inherit;background:#1e3047;color:inherit;padding:7px 11px;border:0;border-radius:7px;cursor:pointer}
@@ -73,7 +79,7 @@ function createInspectorUI(cancelGroup) {
 
   function layout() {
     const occupied = [];
-    const bottom = innerHeight - (bar.hidden ? 0 : bar.offsetHeight + 16);
+    const bottom = innerHeight - (bar.hidden ? 0 : bar.offsetHeight + group.controls.offsetHeight + 16);
     for (const [item, card] of cards) {
       const rect = item.element.getBoundingClientRect();
       const node = card.node;
@@ -115,9 +121,11 @@ function createInspectorUI(cancelGroup) {
 
   function createEditor(node, remove, shared = false) {
     node.classList.add("editor");
-    const pin = icon(node, "Save for this page", "M4 3h12l5 5v13H3V3h1M8 3v6h8V3M7 21v-8h10v8", collapse);
+    const controls = shared ? make("div", node) : node;
+    if (shared) controls.className = "handle";
+    const pin = icon(controls, "Save for this page", "M4 3h12l5 5v13H3V3h1M8 3v6h8V3M7 21v-8h10v8", collapse);
     pin.className = "pin";
-    icon(node, shared ? "Cancel selection" : "Remove note", "M6 6l12 12M18 6L6 18", remove);
+    icon(controls, shared ? "Cancel selection" : "Remove note", "M6 6l12 12M18 6L6 18", remove);
     const input = make("textarea", node);
     input.rows = 2;
     input.dir = "auto";
@@ -153,7 +161,7 @@ function createInspectorUI(cancelGroup) {
       input.hidden = pin.hidden = false;
       summary.hidden = true;
     }
-    return { input, open, reset };
+    return { input, open, reset, controls };
   }
 
   function note(item, remove) {
