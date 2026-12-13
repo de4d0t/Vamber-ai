@@ -1,6 +1,6 @@
 const PROBE_EVENT = "__vamber_probe__";
 const VamberKeys = (() => {
-  const defaults = { modifier: "Shift", copy: "C", capture: "S", append: "A", remove: "D", fix: "F" };
+  const defaults = { modifier: "Shift", quickNote: "F2", copy: "C", capture: "S", append: "A", remove: "D", fix: "F" };
   const labels = { copy: "Copy at cursor", capture: "Screenshot + text", append: "Toggle selection", remove: "Delete task", fix: "Fix task" };
   function normalize(saved = {}) {
     const keys = { ...defaults };

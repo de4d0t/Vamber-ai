@@ -21,8 +21,8 @@ function createInspectorUI() {
     .note.saved button[aria-label="Remove note"] {order:2}
     .note button.summary {display:block;height:auto;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
     .note [hidden] {display:none!important}
-    #bar {padding:7px 10px;font-size:12px;bottom:10px;z-index:3}
-    #tip {white-space:pre-line;overflow-wrap:anywhere;max-width:min(350px,95vw);padding:7px 11px;font-size:12px;color:#c7f9df}
+    #bar {padding:4px 7px;font-size:12px;bottom:10px;z-index:3}
+    #bar button {padding:5px 9px}
     strong {color:#6ee7b7;margin-right:6px}
     textarea {width:100%;padding:5px 7px;font:13px/1.35 system-ui;color:inherit;background:#080f1c;border:1px solid #374b68;border-radius:8px;resize:none}
     button {font:inherit;background:#1e3047;color:inherit;padding:7px 11px;border:0;border-radius:7px;cursor:pointer}
@@ -52,7 +52,6 @@ function createInspectorUI() {
     if (primary) node.className = "primary";
     return node;
   }
-  const tip = panel("tip");
   const bar = panel("bar");
   const cards = new Map();
   function icon(parent, label, path, action) {
@@ -83,7 +82,12 @@ function createInspectorUI() {
       node.hidden = item.element.isConnected && (rect.bottom < 0 || rect.top > innerHeight);
       if (node.hidden) continue;
       const w = node.offsetWidth, h = node.offsetHeight;
-      const candidates = [
+      const x0 = rect.left + (item.anchor?.x ?? 0);
+      const y0 = rect.top + (item.anchor?.y ?? 0);
+      const candidates = item.anchor ? [
+        [x0 + 12, y0 + 10], [x0 - w - 12, y0 + 10],
+        [x0 + 12, y0 - h - 10], [x0 - w - 12, y0 - h - 10]
+      ] : [
         [rect.right + 7, rect.top], [rect.left - w - 7, rect.top],
         [rect.left, rect.bottom + 7], [rect.left, rect.top - h - 7]
       ];
@@ -98,7 +102,8 @@ function createInspectorUI() {
         const overlap = box => Math.max(0, Math.min(right, box.right) - Math.max(left, box.left)) *
           Math.max(0, Math.min(end, box.bottom) - Math.max(top, box.top));
         const cost = occupied.reduce((sum, box) => sum + overlap(box), 0) * 100 +
-          overlap(rect) * 5 + Math.abs(left - rect.left) + Math.abs(top - rect.top);
+          (item.anchor ? (left <= x0 && x0 <= right && top <= y0 && y0 <= end ? 10000 : 0) : overlap(rect) * 5) +
+          Math.abs(left - x0) + Math.abs(top - y0);
         if (cost < score) {
           score = cost;
           best = {left, top, right, bottom: end};
@@ -159,18 +164,7 @@ function createInspectorUI() {
     owns: event => event.target === host,
     note, layout,
     visible(on) { host.style.setProperty("display", on ? "block" : "none", "important"); },
-    hideTip() { tip.hidden = true; },
-    preview(element, subtitle) {
-      attach();
-      const rect = element.getBoundingClientRect();
-      tip.textContent = element.localName + "   ·   " + Math.round(rect.width) + " × " + Math.round(rect.height) +
-        (subtitle ? "\n" + subtitle : "");
-      tip.hidden = false;
-      tip.style.left = Math.max(6, Math.min(rect.left, innerWidth - tip.offsetWidth - 8)) + "px";
-      const above = rect.top - tip.offsetHeight - 7;
-      tip.style.top = Math.max(4, above >= 4 ? above : Math.min(rect.bottom + 7, innerHeight - tip.offsetHeight - 6)) + "px";
-    },
-    batch(items, copy) {
+    batch(items, copy, cancel) {
       for (const [item, card] of cards) {
         if (!items.includes(item)) {
           card.node.remove();
@@ -183,7 +177,9 @@ function createInspectorUI() {
       bar.hidden = !items.length;
       if (!items.length) return;
       attach();
-      make("strong", bar, items.length + (items.length === 1 ? " element" : " elements"));
+      const label = cards.size === items.length ? "note" : "element";
+      make("strong", bar, items.length + " " + label + (items.length === 1 ? "" : "s"));
+      button(bar, "Cancel", cancel);
       button(bar, "Copy all", copy, true);
       layout();
     }

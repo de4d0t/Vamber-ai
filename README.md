@@ -20,17 +20,20 @@ Use the switch at the top of the popup to turn Vamber on or off across all sites
 
 | Default | Action |
 | --- | --- |
+| F2 | Open a quick note at the pointer without clicking or holding Shift |
 | Shift + C | Copy the element under the pointer without clicking |
 | Shift + Click | Add or reopen a note beside the element |
-| Shift + A + Click | Toggle an element in the current selection and copy the group |
-| Shift + D / F + Click | Copy a delete or fix task |
-| Shift + S + Click | Copy visible element image and text together |
+| Shift + A | Toggle an element in the current selection and copy the group |
+| Shift + D / Shift + F | Copy a delete or fix task |
+| Shift + S | Copy visible element image and text together |
 | Hold Shift + arrows | Move to parent, first child or siblings |
 | Shift + Enter | Copy highlighted element |
 
+Hold Shift to see just the green outline. Source details stay in the copied text. Point at an element and press the shortcut directly. For multiple selections, hold Shift and tap A once per element. Tap A again over a selected element to deselect it.
+
 ### Request several edits
 
-Add a note to each element. Click the disk icon or press Enter to collapse a note to one line. Use Shift + Enter inside a note for a new line. Click the summary to edit or × to remove that note. **Copy all** puts the current drafts and element details together in one request. Copying one element with Shift + C leaves the group intact.
+Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous note. You can turn F2 off in **Customize shortcuts**. Click the disk icon or press Enter to collapse a note to one line. Use Shift + Enter inside a note for a new line. Click the summary to edit or × to remove that note. **Copy all** puts the current drafts and element details together in one request. **Cancel** on the bottom bar discards the whole group without touching the clipboard. Copying one element with Shift + C leaves the group intact.
 
 Notes and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides notes until you turn it on again or reload. Embedded frames have separate selections.
 

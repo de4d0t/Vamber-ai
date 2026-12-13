@@ -29,7 +29,6 @@
   const settings = { detail: "compact", shortcuts: VamberKeys.defaults };
   let hoveredElement = null;
   let hoverOverlay = null;
-  let activeActionKey = "";
   let copiedBatch = [];
   let ready = false;
   let pointer = { x: 0, y: 0 };
@@ -38,7 +37,6 @@
   let paused = true;
   let enabled = false;
   let frame = 0;
-  let subtitle = "";
   let revision = 0;
   const ancestors = location.ancestorOrigins;
   const topOrigin = ancestors?.[ancestors.length - 1];
@@ -61,7 +59,6 @@
       if (changes.shortcuts) settings.shortcuts = VamberKeys.normalize(changes.shortcuts.newValue);
       if (changes.detail) settings.detail = changes.detail.newValue || "compact";
     } else return;
-    activeActionKey = "";
     clearHover();
     revision++;
     ui.visible(enabled && !paused);
@@ -818,7 +815,6 @@
   function clearHover() {
     cancelAnimationFrame(frame);
     frame = 0;
-    ui.hideTip();
     hoverOverlay?.remove();
     hoverOverlay = null;
     hoveredElement = null;
@@ -830,10 +826,7 @@
       clearHover();
       hoveredElement = element;
       hoverOverlay = createIndicator(element, SELECT_COLOR, 1);
-      const meta = getFrameworkMetadata(element);
-      subtitle = shorten([meta?.component, meta?.source].filter(Boolean).join(" · "), 95);
     } else placeIndicator(hoverOverlay, element);
-    ui.preview(element, subtitle);
   }
 
   function refreshIndicators() {
@@ -898,10 +891,10 @@
     for (const item of copiedBatch) if (!next.includes(item)) item.indicator.remove();
     for (const item of next) item.indicator ??= createIndicator(item.element, SELECT_COLOR, 2);
     copiedBatch = next;
-    ui.batch(next, () => write(requestText(copiedBatch), () => {}));
+    ui.batch(next, () => write(requestText(copiedBatch), () => {}), () => renderSelection([]));
   }
 
-  function select(element, action = activeActionKey) {
+  function select(element, action = "", anchor = null) {
     if (!element || copying || element.localName.startsWith("vamber-ai-")) return;
     clearHover();
     if (!action || action === "append") {
@@ -912,6 +905,7 @@
         if (!next.length) return renderSelection([]);
         return write(requestText(next), () => renderSelection(next));
       }
+      item.anchor = anchor;
       ui.note(item, () => renderSelection(copiedBatch.filter(entry => entry !== item)));
       renderSelection(previous ? copiedBatch : next);
       return;
@@ -942,9 +936,21 @@
   }, true);
 
   window.addEventListener("keydown", event => {
-    if (!event.isTrusted || !inspecting(event) || event.isComposing || isEditableTarget(event.composedPath()[0])) return;
+    if (!event.isTrusted || !ready || !enabled || paused || event.isComposing) return;
+    if (!ui.owns(event) && isEditableTarget(event.composedPath()[0])) return;
+    if (settings.shortcuts.quickNote === "F2" && event.key === "F2" &&
+        !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      if (event.repeat) return;
+      const element = resolvePointerTarget();
+      if (!element || element.localName.startsWith("vamber-ai-")) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const rect = element.getBoundingClientRect();
+      select(element, "", { x: pointer.x - rect.left, y: pointer.y - rect.top });
+      return;
+    }
+    if (!inspecting(event)) return;
     if (event.key === "Escape") {
-      activeActionKey = "";
       clearHover();
       return;
     }
@@ -957,10 +963,8 @@
     if (action) {
       event.preventDefault();
       if (event.repeat) return;
-      if (action === "copy") {
-        event.stopImmediatePropagation();
-        select(resolvePointerTarget(), "copy");
-      } else activeActionKey = action;
+      event.stopImmediatePropagation();
+      select(resolvePointerTarget(), action);
       return;
     }
     if (!hoveredElement) return;
@@ -971,18 +975,14 @@
       if (next && !next.localName.startsWith("vamber-ai-")) showHover(next);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      select(hoveredElement, activeActionKey || "copy");
+      select(hoveredElement, "copy");
     }
   }, true);
 
   window.addEventListener("keyup", event => {
-    if (!enabled || paused) return;
-    if (!VamberKeys.matches(event, settings.shortcuts.modifier)) {
-      activeActionKey = "";
-      clearHover();
-    } else if (event.code === "Key" + settings.shortcuts[activeActionKey]) activeActionKey = "";
+    if (enabled && !paused && !VamberKeys.matches(event, settings.shortcuts.modifier)) clearHover();
   }, true);
-  window.addEventListener("blur", () => { activeActionKey = ""; clearHover(); });
+  window.addEventListener("blur", clearHover);
   window.addEventListener("scroll", refreshIndicators, true);
   window.addEventListener("resize", refreshIndicators);
   document.addEventListener("mousedown", event => {

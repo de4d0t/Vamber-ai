@@ -2,7 +2,7 @@ const { defaults, labels, modifiers, display } = VamberKeys;
 const form = document.querySelector("form");
 const statusLine = document.querySelector("[role=status]");
 const modifier = document.querySelector("#modifier");
-const fields = { modifier };
+const fields = { modifier, quickNote: document.querySelector("#quickNote") };
 for (const key of modifiers) modifier.add(new Option(display(key), key));
 for (const [action, title] of Object.entries(labels)) {
   const label = document.createElement("label");

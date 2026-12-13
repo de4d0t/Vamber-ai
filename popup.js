@@ -134,14 +134,15 @@ function renderKeys(saved) {
   const keys = VamberKeys.normalize(saved);
   const list = document.querySelector(".shortcuts-list");
   list.replaceChildren();
-  for (const [name, label] of Object.entries({ note: "Add a note", ...VamberKeys.labels })) {
+  for (const [name, label] of Object.entries({ quickNote: "Quick note at cursor", note: "Add a note", ...VamberKeys.labels })) {
     if (name !== "note" && !keys[name]) continue;
     const row = document.createElement("div");
     row.className = "shortcut-row";
     const key = document.createElement("span");
     key.className = "shortcut-keys";
     const badge = document.createElement("kbd");
-    badge.textContent = [VamberKeys.display(keys.modifier), keys[name], name !== "copy" && "Click"].filter(Boolean).join(" + ");
+    badge.textContent = name === "quickNote" ? keys.quickNote :
+      [VamberKeys.display(keys.modifier), keys[name], name === "note" && "Click"].filter(Boolean).join(" + ");
     key.append(badge);
     const desc = document.createElement("span");
     desc.className = "shortcut-desc";
