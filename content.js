@@ -900,6 +900,7 @@
   }
 
   function renderSelection(next, undoing = false) {
+    successFlash?.remove();
     revision++;
     if (!next.length) undoStack.length = 0;
     else if (!undoing && next !== copiedBatch) {
@@ -915,7 +916,6 @@
     for (const item of next) item.indicator ??= createIndicator(item.element, SELECT_COLOR, 2);
     copiedBatch = next;
     ui.batch(next, {
-      text: () => requestText(copiedBatch),
       copy: copyGroup,
       undo: undoStack.length ? () => renderSelection(undoStack.pop(), true) : null,
       clear: dismissGroup
@@ -927,7 +927,7 @@
     clearHover();
     if (!action || action === "append") {
       const previous = copiedBatch.find(item => item.element === element);
-      const item = previous || { element, context: getElementContext(element), task: "" };
+      const item = previous || { element, context: getElementContext(element), task: "", multi: action === "append" };
       const next = previous ? copiedBatch.filter(entry => entry !== item) : [...copiedBatch, item];
       if (action === "append") return renderSelection(next);
       item.anchor = anchor;
@@ -965,13 +965,17 @@
     if (copiedBatch.length && !event.altKey && !event.shiftKey && !event.metaKey) {
       const cancel = !event.ctrlKey && event.key === "Escape";
       const copy = event.ctrlKey && (event.code === "KeyC" || event.key.toLowerCase() === "c");
-      if (copy || cancel) {
+      const undo = event.ctrlKey && (event.code === "KeyZ" || event.key.toLowerCase() === "z") &&
+        undoStack.length && copiedBatch.some(item => item.multi);
+      if (copy || cancel || undo) {
+        if (undo && !ui.owns(event) && isEditableTarget(event.composedPath()[0])) return;
         if (copy && (ui.hasSelectedText() || !window.getSelection()?.isCollapsed ||
             (!ui.owns(event) && isEditableTarget(event.composedPath()[0])))) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         if (!event.repeat) {
-          if (cancel) dismissGroup();
+          if (undo) renderSelection(undoStack.pop(), true);
+          else if (cancel) dismissGroup();
           else void copyGroup();
         }
         return;

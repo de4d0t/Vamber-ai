@@ -8,7 +8,7 @@ function createInspectorUI() {
     section {position:fixed;background:#0c1526;color:#eef6ff;border:1px solid #30425a;border-radius:13px;
       box-shadow:0 10px 32px #0005;font:500 13px/1.45 system-ui,sans-serif;padding:12px;max-width:calc(100vw - 16px)}
     section:not([hidden]) {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    #bar {pointer-events:auto;bottom:18px;left:50%;transform:translateX(-50%);width:max-content}
+    #bar {pointer-events:auto;bottom:10px;left:50%;transform:translateX(-50%);width:460px;z-index:3;padding:6px}
     .note {width:188px;pointer-events:auto;padding:2px 3px;background:#080f1c;border-radius:9px;box-shadow:0 4px 14px #0003}
     .note:not([hidden]) {gap:1px;flex-wrap:nowrap}
     .note:focus-within {z-index:2;border-color:#6ee7b7}
@@ -19,24 +19,17 @@ function createInspectorUI() {
     .note button.pin {color:#6ee7b7}
     .note button.summary {order:-1;flex:1;min-width:0;display:block;padding:2px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
     .note [hidden] {display:none!important}
-    #bar {padding:4px 7px;font-size:12px;bottom:10px;z-index:3}
-    #bar:not([hidden]) {gap:5px;padding:6px 8px;align-items:center}
-    #bar button {display:grid;place-items:center;width:31px;height:31px;padding:0;flex:none}
-    #bar button[hidden] {display:none}
-    #bar button:disabled {opacity:.4;cursor:default}
-    #bar button.key {width:auto;padding:0 9px;font:600 12px system-ui;white-space:nowrap}
-    #bar svg {width:17px;height:17px;stroke-linejoin:round}
-    #bar strong {white-space:nowrap;margin:0 5px;font-variant-numeric:tabular-nums}
-    #bar textarea {width:clamp(175px,25vw,330px);min-height:31px;max-height:92px;line-height:19px}
+    #bar:not([hidden]) {gap:5px}
+    #bar textarea {flex:1;min-width:140px;line-height:19px}
     #bar textarea::placeholder {color:#93a6c2}
+    #bar button {padding:7px 9px;font:600 12px system-ui;white-space:nowrap}
+    #bar button:disabled {opacity:.45;cursor:default}
     #bar .primary:hover {background:#96f8ce}
     #bar .clear:hover {background:#4b2330;color:#ffb3bc}
-    @media(max-width:580px) {
-      #bar:not([hidden]) {width:min(356px,calc(100vw - 16px))}
-      #bar textarea {order:-1;width:100%}
-      #bar strong {flex:1}
+    @media(max-width:415px) {
+      #bar:not([hidden]) {justify-content:flex-end}
+      #bar textarea {flex:1 1 100%;min-width:0}
     }
-    strong {color:#6ee7b7;margin-right:6px}
     textarea {width:100%;padding:5px 7px;font:13px/1.35 system-ui;color:inherit;background:#080f1c;border:1px solid #374b68;border-radius:8px;resize:none}
     button {font:inherit;background:#1e3047;color:inherit;padding:7px 11px;border:0;border-radius:7px;cursor:pointer}
     button:hover {background:#304964}
@@ -85,20 +78,13 @@ function createInspectorUI() {
     return node;
   }
 
-  const count = make("strong", bar);
-  let updateCount;
-  root.addEventListener("input", () => updateCount?.());
-  const undo = icon(bar, "Undo", "M9 5 3 11l6 6M3 11h11a7 7 0 0 1 7 7v1", null);
   const task = make("textarea", bar);
-  task.rows = 1;
+  task.rows = 2;
   task.dir = "auto";
   task.placeholder = "Task for all elements…";
   task.setAttribute("aria-label", "Group task");
-  task.oninput = () => {
-    task.style.height = "auto";
-    task.style.height = task.scrollHeight + 2 + "px";
-    layout();
-  };
+  const undo = button(bar, "Ctrl + Z", null);
+  undo.title = "Undo last selection";
   const clear = button(bar, "Esc", null);
   clear.className = "key clear";
   clear.title = "Discard all notes (Esc)";
@@ -107,17 +93,7 @@ function createInspectorUI() {
   copy.className = "key primary";
   copy.title = "Copy all and close (Ctrl + C)";
   copy.setAttribute("aria-label", copy.title);
-  const copySelection = icon(bar, copy.title, "M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2", () => copy.click());
-  copySelection.className = "primary";
-  const cancelSelection = icon(bar, "Clear selection (Esc)", "M6 6l12 12M18 6L6 18", () => clear.click());
-  cancelSelection.className = "clear";
-  bar.onkeydown = event => {
-    event.stopPropagation();
-    if (event.target === task && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      copy.click();
-    }
-  };
+  bar.onkeydown = event => event.stopPropagation();
 
   function layout() {
     const occupied = [];
@@ -219,14 +195,9 @@ function createInspectorUI() {
           cards.delete(item);
         }
       }
-      bar.hidden = !items.length;
-      if (bar.hidden) {
-        updateCount = null;
-        task.value = "";
-        task.style.height = "";
-        return;
-      }
-      attach();
+      bar.hidden = !items.some(item => item.multi);
+      if (bar.hidden) task.value = "";
+      else attach();
       items.forEach(item => {
         if (!item.card) return;
         if (!cards.has(item)) {
@@ -234,15 +205,6 @@ function createInspectorUI() {
           cards.set(item, item.card);
         }
       });
-      const selection = cards.size < items.length;
-      copy.hidden = clear.hidden = selection;
-      copySelection.hidden = cancelSelection.hidden = !selection;
-      const label = selection ? "selected" : "note";
-      const amount = items.length + " " + label + (label === "note" && items.length !== 1 ? "s" : "");
-      updateCount = () => {
-        count.textContent = amount + " · " + actions.text().length.toLocaleString() + " chars";
-      };
-      updateCount();
       undo.onclick = actions.undo;
       undo.disabled = !actions.undo;
       copy.onclick = actions.copy;
