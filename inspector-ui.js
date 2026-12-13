@@ -19,13 +19,15 @@ function createInspectorUI(cancelGroup) {
     .editor button.pin {color:#6ee7b7}
     .editor button.summary {order:-1;flex:1;min-width:0;display:block;padding:2px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
     .editor [hidden] {display:none!important}
-    #bar {border-top-right-radius:0}
-    #bar .handle {position:absolute;right:-1px;bottom:100%;display:flex;gap:2px;padding:2px 4px;
-      background:#142237;border:1px solid #30425a;border-bottom:0;border-radius:10px 10px 0 0;
-      box-shadow:0 -3px 8px #0002}
-    #bar:focus-within .handle {border-color:#6ee7b7}
-    #bar .handle button {width:22px;height:21px}
-    #bar .handle button:last-child:hover {color:#fda4af;background:#442030}
+    .editor {border-top-left-radius:0;border-top-right-radius:0}
+    .editor:has(.pin[hidden]) {border-top-left-radius:9px}
+    .editor .handle {position:absolute;left:-1px;right:-1px;bottom:100%;display:flex;pointer-events:none}
+    .editor .handle button {pointer-events:auto;width:30px;height:25px;background:#142237;
+      border:1px solid #30425a;border-bottom:0;border-radius:10px 10px 0 0;box-shadow:0 -3px 8px #0002}
+    .editor:focus-within .handle button {border-color:#6ee7b7}
+    .editor .handle .pin:hover {background:#1c4039}
+    .editor .handle button:last-child {margin-left:auto}
+    .editor .handle button:last-child:hover {color:#fda4af;background:#442030}
     #bar textarea {line-height:19px;padding:4px 6px;font-size:13px}
     textarea {width:100%;padding:5px 7px;font:13px/1.35 system-ui;color:inherit;background:#080f1c;border:1px solid #374b68;border-radius:8px;resize:none}
     button {font:inherit;background:#1e3047;color:inherit;padding:7px 11px;border:0;border-radius:7px;cursor:pointer}
@@ -85,7 +87,8 @@ function createInspectorUI(cancelGroup) {
       const node = card.node;
       node.hidden = item.element.isConnected && (rect.bottom < 0 || rect.top > innerHeight);
       if (node.hidden) continue;
-      const w = node.offsetWidth, h = node.offsetHeight;
+      const tabHeight = card.controls.offsetHeight;
+      const w = node.offsetWidth, h = node.offsetHeight + tabHeight;
       const x0 = rect.left + (item.anchor?.x ?? 0);
       const y0 = rect.top + (item.anchor?.y ?? 0);
       const candidates = item.anchor ? [
@@ -114,15 +117,15 @@ function createInspectorUI(cancelGroup) {
         }
       }
       node.style.left = best.left + "px";
-      node.style.top = best.top + "px";
+      node.style.top = (best.top + tabHeight) + "px";
       occupied.push(best);
     }
   }
 
   function createEditor(node, remove, shared = false) {
     node.classList.add("editor");
-    const controls = shared ? make("div", node) : node;
-    if (shared) controls.className = "handle";
+    const controls = make("div", node);
+    controls.className = "handle";
     const pin = icon(controls, "Save for this page", "M4 3h12l5 5v13H3V3h1M8 3v6h8V3M7 21v-8h10v8", collapse);
     pin.className = "pin";
     icon(controls, shared ? "Cancel selection" : "Remove note", "M6 6l12 12M18 6L6 18", remove);
@@ -169,9 +172,9 @@ function createInspectorUI(cancelGroup) {
     attach();
     const node = make("section", root);
     node.className = "note";
-    const {input, open} = createEditor(node, remove);
+    const {input, open, controls} = createEditor(node, remove);
     input.oninput = () => { item.task = input.value; };
-    item.card = {node, open};
+    item.card = {node, open, controls};
     cards.set(item, item.card);
     open();
   }

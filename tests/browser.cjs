@@ -87,13 +87,17 @@ const fs = require("node:fs");
     await keys.insertText("سطر ثاني");
     assert.equal(await groupInput.inputValue(), "عدّل الاثنين\nسطر ثاني");
     assert.equal(await copied(), initial);
-    const handle = await bar.locator(".handle").boundingBox();
-    assert.ok(handle.y + handle.height <= position.y + 1);
-    assert.ok((await groupInput.boundingBox()).width >= position.width - 10);
-    for (const icon of await bar.locator("button:visible svg").all()) {
-      const bounds = await icon.boundingBox();
-      assert.ok(bounds.y + bounds.height < position.y && bounds.x >= handle.x);
+    async function checkTabs(panel) {
+      const bounds = await panel.boundingBox();
+      const left = await panel.locator(".pin").boundingBox();
+      const right = await panel.locator(".handle button:last-child").boundingBox();
+      assert.ok(left.y >= 0 && left.y + left.height <= bounds.y + 1);
+      assert.equal(left.y, right.y);
+      assert.equal(left.x, bounds.x);
+      assert.equal(right.x + right.width, bounds.x + bounds.width);
+      assert.ok((await panel.locator("textarea").boundingBox()).width >= bounds.width - 10);
     }
+    await checkTabs(bar);
     await bar.locator(".pin").click();
     assert.ok(await groupInput.isHidden());
     assert.equal(await copied(), initial);
@@ -136,9 +140,7 @@ const fs = require("node:fs");
     assert.equal(await notes.locator("strong").count(), 0);
     const compact = await notes.first().boundingBox();
     assert.ok(compact.width <= 190 && compact.height <= 48);
-    const editor = await notes.first().locator("textarea").boundingBox();
-    const save = await notes.first().locator(".pin").boundingBox();
-    assert.ok(editor.x + editor.width <= save.x);
+    await checkTabs(notes.first());
     await notes.first().locator(".pin").click();
     assert.ok(await notes.first().locator(".summary").isVisible());
     assert.ok((await notes.first().boundingBox()).height < 42);
@@ -170,8 +172,9 @@ const fs = require("node:fs");
       await keys.insertText("Edit " + n);
     }
     assert.equal(await notes.count(), 4);
+    await checkTabs(notes.first());
     assert.ok(await bar.isHidden());
-    const box = await notes.first().boundingBox();
+    const box = await notes.first().locator(".handle").boundingBox();
     assert.ok(Math.abs(box.x - 60) < 20 && Math.abs(box.y - 230) < 20);
     await keys.press("F2");
     assert.equal(await notes.count(), 4);
