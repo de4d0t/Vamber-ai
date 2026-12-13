@@ -33,7 +33,7 @@ Hold Shift to see just the green outline. Source details stay in the copied text
 
 ### Request several edits
 
-Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous note. You can turn F2 off in **Customize shortcuts**. Click the disk icon or press Enter to collapse a note to one line. Use Shift + Enter inside a note for a new line. Click the summary to edit or × to remove that note. **Copy all** puts the current drafts and element details together in one request. **Cancel** on the bottom bar discards the whole group without touching the clipboard. Copying one element with Shift + C leaves the group intact.
+Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous note. You can turn F2 off in **Customize shortcuts**. Click the disk icon or press Enter to collapse a note to one line. Use Shift + Enter inside a note for a new line. Click the summary to edit or × to remove that note. The bottom bar includes an always-visible group task field and a live character count. **Undo** reverses the last selection change while the group is open. Use the **Copy all** icon or press Enter in the field to copy the shared task, individual notes and element details together. Shift + Enter adds a line. The **Clear all** trash icon discards the group and shared task without changing the clipboard. Copying one element with Shift + C leaves the group intact.
 
 Notes and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides notes until you turn it on again or reload. Embedded frames have separate selections.
 

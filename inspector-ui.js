@@ -22,7 +22,20 @@ function createInspectorUI() {
     .note button.summary {display:block;height:auto;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
     .note [hidden] {display:none!important}
     #bar {padding:4px 7px;font-size:12px;bottom:10px;z-index:3}
-    #bar button {padding:5px 9px}
+    #bar:not([hidden]) {gap:5px;padding:6px 8px;align-items:center}
+    #bar button {display:grid;place-items:center;width:31px;height:31px;padding:0;flex:none}
+    #bar button:disabled {opacity:.4;cursor:default}
+    #bar svg {width:17px;height:17px;stroke-linejoin:round}
+    #bar strong {white-space:nowrap;margin:0 5px;font-variant-numeric:tabular-nums}
+    #bar textarea {width:clamp(175px,25vw,330px);min-height:31px;max-height:92px;line-height:19px}
+    #bar textarea::placeholder {color:#93a6c2}
+    #bar .primary:hover {background:#96f8ce}
+    #bar .clear:hover {background:#4b2330;color:#ffb3bc}
+    @media(max-width:540px) {
+      #bar:not([hidden]) {width:min(356px,calc(100vw - 16px))}
+      #bar textarea {order:-1;width:100%}
+      #bar strong {flex:1}
+    }
     strong {color:#6ee7b7;margin-right:6px}
     textarea {width:100%;padding:5px 7px;font:13px/1.35 system-ui;color:inherit;background:#080f1c;border:1px solid #374b68;border-radius:8px;resize:none}
     button {font:inherit;background:#1e3047;color:inherit;padding:7px 11px;border:0;border-radius:7px;cursor:pointer}
@@ -46,10 +59,9 @@ function createInspectorUI() {
   function attach() {
     if (!host.isConnected) document.documentElement.append(host);
   }
-  function button(parent, label, fn, primary = false) {
+  function button(parent, label, fn) {
     const node = make("button", parent, label);
     node.onclick = fn;
-    if (primary) node.className = "primary";
     return node;
   }
   const bar = panel("bar");
@@ -72,6 +84,32 @@ function createInspectorUI() {
     node.append(svg);
     return node;
   }
+
+  const count = make("strong", bar);
+  let updateCount;
+  root.addEventListener("input", () => updateCount?.());
+  const undo = icon(bar, "Undo", "M9 5 3 11l6 6M3 11h11a7 7 0 0 1 7 7v1", null);
+  const task = make("textarea", bar);
+  task.rows = 1;
+  task.dir = "auto";
+  task.placeholder = "Task for all elements…";
+  task.setAttribute("aria-label", "Group task");
+  task.oninput = () => {
+    task.style.height = "auto";
+    task.style.height = task.scrollHeight + 2 + "px";
+    layout();
+  };
+  const copy = icon(bar, "Copy all", "M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2", null);
+  copy.className = "primary";
+  const clear = icon(bar, "Clear all", "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7", null);
+  clear.className = "clear";
+  bar.onkeydown = event => {
+    event.stopPropagation();
+    if (event.target === task && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      copy.click();
+    }
+  };
 
   function layout() {
     const occupied = [];
@@ -157,30 +195,48 @@ function createInspectorUI() {
       }
       if (event.key === "Escape") input.blur();
     };
-    cards.set(item, {node, title, open});
+    item.card = {node, title, open};
+    cards.set(item, item.card);
     open();
   }
   return {
     owns: event => event.target === host,
     note, layout,
     visible(on) { host.style.setProperty("display", on ? "block" : "none", "important"); },
-    batch(items, copy, cancel) {
+    groupTask: () => task.value.trim(),
+    batch(items, actions) {
       for (const [item, card] of cards) {
         if (!items.includes(item)) {
           card.node.remove();
           cards.delete(item);
-        } else {
-          card.title.textContent = "#" + (items.indexOf(item) + 1) + " · " + item.element.localName;
         }
       }
-      bar.replaceChildren();
       bar.hidden = !items.length;
-      if (!items.length) return;
+      if (bar.hidden) {
+        updateCount = null;
+        task.value = "";
+        task.style.height = "";
+        return;
+      }
       attach();
-      const label = cards.size === items.length ? "note" : "element";
-      make("strong", bar, items.length + " " + label + (items.length === 1 ? "" : "s"));
-      button(bar, "Cancel", cancel);
-      button(bar, "Copy all", copy, true);
+      items.forEach((item, index) => {
+        if (!item.card) return;
+        if (!cards.has(item)) {
+          root.append(item.card.node);
+          cards.set(item, item.card);
+        }
+        item.card.title.textContent = "#" + (index + 1) + " · " + item.element.localName;
+      });
+      const label = cards.size === items.length ? "note" : "selected";
+      const amount = items.length + " " + label + (label === "note" && items.length !== 1 ? "s" : "");
+      updateCount = () => {
+        count.textContent = amount + " · " + actions.text().length.toLocaleString() + " chars";
+      };
+      updateCount();
+      undo.onclick = actions.undo;
+      undo.disabled = !actions.undo;
+      copy.onclick = actions.copy;
+      clear.onclick = actions.clear;
       layout();
     }
   };

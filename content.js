@@ -30,6 +30,7 @@
   let hoveredElement = null;
   let hoverOverlay = null;
   let copiedBatch = [];
+  const undoStack = [];
   let ready = false;
   let pointer = { x: 0, y: 0 };
   let lastCandidateRefresh = 0;
@@ -877,21 +878,37 @@
   }
 
   function requestText(items) {
-    const blocks = ["Apply the following changes together:"];
+    const shared = ui.groupTask();
+    const blocks = [shared ? "Task for all elements: " + shared : "Apply the following changes together:"];
     items.forEach(({ context, task }, index) => {
       const [header, , ...details] = context.split("\n");
       blocks.push([header.replace("## Element:", "## Element " + (index + 1) + ":"),
-        "Task: " + (task?.trim() || placeholder), ...details].join("\n"));
+        ...(task?.trim() || !shared ? ["Task: " + (task?.trim() || placeholder)] : []), ...details].join("\n"));
     });
     return blocks.join("\n\n");
   }
 
-  function renderSelection(next) {
+  function renderSelection(next, undoing = false) {
     revision++;
-    for (const item of copiedBatch) if (!next.includes(item)) item.indicator.remove();
+    if (!next.length) undoStack.length = 0;
+    else if (!undoing && next !== copiedBatch) {
+      undoStack.push(copiedBatch);
+      if (undoStack.length > 50) undoStack.shift();
+    }
+    for (const item of copiedBatch) {
+      if (!next.includes(item)) {
+        item.indicator.remove();
+        item.indicator = null;
+      }
+    }
     for (const item of next) item.indicator ??= createIndicator(item.element, SELECT_COLOR, 2);
     copiedBatch = next;
-    ui.batch(next, () => write(requestText(copiedBatch), () => {}), () => renderSelection([]));
+    ui.batch(next, {
+      text: () => requestText(copiedBatch),
+      copy: () => write(requestText(copiedBatch), () => {}),
+      undo: undoStack.length ? () => renderSelection(undoStack.pop(), true) : null,
+      clear: () => renderSelection([])
+    });
   }
 
   function select(element, action = "", anchor = null) {
