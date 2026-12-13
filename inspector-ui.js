@@ -152,13 +152,7 @@ function createInspectorUI(cancelGroup) {
       input.hidden = pin.hidden = true;
       layout();
     }
-    node.onkeydown = event => {
-      event.stopPropagation();
-      if (!shared && event.target === input && !event.isComposing && event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        collapse();
-      }
-    };
+    node.onkeydown = event => event.stopPropagation();
     function reset() {
       input.value = summary.textContent = summary.title = "";
       input.hidden = pin.hidden = false;
