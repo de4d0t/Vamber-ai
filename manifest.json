@@ -2,12 +2,13 @@
   "manifest_version": 3,
   "name": "Vamber AI — UI Context",
   "short_name": "Vamber AI",
-  "version": "1.18.0",
+  "version": "1.18.1",
   "description": "Inspect webpage elements and copy focused, AI-ready context.",
   "author": "Vamber AI",
   "permissions": [
     "clipboardWrite",
     "storage",
+    "offscreen",
     "alarms"
   ],
   "host_permissions": [

@@ -56,7 +56,9 @@ const fs = require("node:fs");
     await keys.press("f");
     assert.match(await copied(), /Task: Debug and fix/);
     await page.evaluate(() => {
+      window.tones = [];
       window.chrome.runtime = {sendMessage: async message => {
+        if (message.type === "TASK_CHIME") return window.tones.push(message.frequency);
         window.captureRequest = message;
         return {png: "AAAA"};
       }};
@@ -72,6 +74,7 @@ const fs = require("node:fs");
     await page.waitForFunction(() => window.formats);
     assert.equal(await page.evaluate(() => captureRequest.type), "CAPTURE_ELEMENT");
     assert.deepEqual(await page.evaluate(() => formats), ["image/png","text/plain"]);
+    assert.deepEqual(await page.evaluate(() => tones), [620, 880]);
     const initial = await copied();
     await keys.press("a");
     const bar = page.locator("#bar");

@@ -1,20 +1,8 @@
 function createInspectorUI(cancelGroup, copyGroup) {
-  let audio;
   async function chime(frequency = 620) {
     try {
-      audio ??= new AudioContext();
-      if (audio.state === "suspended") await audio.resume();
-      const tone = audio.createOscillator();
-      const volume = audio.createGain();
-      const now = audio.currentTime;
-      tone.frequency.value = frequency;
-      volume.gain.setValueAtTime(0, now);
-      volume.gain.linearRampToValueAtTime(0.03, now + 0.008);
-      volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-      tone.connect(volume).connect(audio.destination);
-      tone.start(now);
-      tone.stop(now + 0.1);
-    } catch { /* Audio may be blocked by the browser. */ }
+      await chrome.runtime.sendMessage({type: "TASK_CHIME", frequency});
+    } catch { /* Extension may have been reloaded. */ }
   }
 
   const host = document.createElement("vamber-ai-tools");

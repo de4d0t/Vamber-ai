@@ -19,6 +19,8 @@ Write-Host "Packaging Vamber AI v$version..." -ForegroundColor Cyan
 $filesToInclude = @(
     "manifest.json",
     "background.js",
+    "audio.html",
+    "audio.js",
     "capture.js",
     "clipboard.html",
     "clipboard.js",

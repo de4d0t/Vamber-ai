@@ -146,3 +146,25 @@ function compareVersions(left, right) {
   }
   return 0;
 }
+
+let creatingAudio;
+async function playChime(frequency) {
+  if (!await chrome.offscreen.hasDocument()) {
+    creatingAudio ??= chrome.offscreen.createDocument({
+      url: "audio.html",
+      reasons: ["AUDIO_PLAYBACK"],
+      justification: "Play short tones when opening and copying tasks."
+    }).finally(() => { creatingAudio = null; });
+  }
+  await creatingAudio;
+  return chrome.runtime.sendMessage({type: "PLAY_CHIME", frequency});
+}
+
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message?.type !== "TASK_CHIME" || !sender.tab) return;
+  playChime(message.frequency).then(reply, error => {
+    console.warn("Vamber AI audio:", error);
+    reply(false);
+  });
+  return true;
+});
