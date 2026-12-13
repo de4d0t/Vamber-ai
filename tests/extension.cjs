@@ -86,6 +86,31 @@ const path = require("node:path");
     assert.equal(await page.locator("vamber-ai-toast").count(), 0);
     await page.keyboard.press("Alt+Enter");
     await page.waitForSelector("vamber-ai-toast", {state:"attached",timeout:4000});
+    await options.evaluate(() => chrome.storage.sync.remove("shortcuts"));
+    for (const protocol of ["https", "http"]) {
+      const url = protocol + "://shot.test/";
+      await page.route(url, route => route.fulfill({contentType:"text/html", body:
+        '<div style="width:142px;height:72px;background:#12ab34"></div><textarea></textarea>'}));
+      await page.goto(url);
+      await page.bringToFront();
+      await page.evaluate(() => document.addEventListener("paste", async event => {
+        event.preventDefault();
+        const file = event.clipboardData.files[0];
+        if (!file) return window.pasted = "No image";
+        const bitmap = await createImageBitmap(file);
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.drawImage(bitmap,0,0);
+        window.pasted = [file.type, bitmap.width, bitmap.height, ...ctx.getImageData(30,30,1,1).data];
+      }));
+      await page.locator("div").hover();
+      await page.keyboard.press("Shift+s");
+      await page.waitForSelector("vamber-ai-toast",{state:"attached",timeout:9000});
+      console.log(protocol, await page.locator("vamber-ai-toast .toast").textContent());
+      await page.locator("textarea").focus();
+      await page.keyboard.press("Control+v");
+      await page.waitForFunction(() => window.pasted, null, {timeout:3000});
+      assert.deepEqual(await page.evaluate(() => window.pasted), ["image/png",142,72,18,171,52,255]);
+    }
     assert.equal(await options.locator("#site").count(), 0);
     const height = await options.evaluate(() => document.body.offsetHeight);
     console.log("Popup height", height);

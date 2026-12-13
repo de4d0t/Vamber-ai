@@ -30,7 +30,39 @@ async function captureElement(sender, box) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message.type === "COPY_CAPTURE" && sender.frameId === 0 && sender.tab && sender.url.startsWith("http://")) {
+    copyFromExtensionTab(message.png, sender.tab).then(respond, () => respond({ok:false}));
+    return true;
+  }
   if (message.type !== "CAPTURE_ELEMENT") return false;
-  captureElement(sender, message.box).then(png => respond({ png }), () => respond({ error: true }));
+  captureElement(sender, message.box).then(png => respond({ png }), error => respond({ error: error.message }));
   return true;
 });
+
+
+// HTTP pages lack the async image clipboard API. Keep the PNG in memory until
+// a focused extension page can write it, then close that temporary tab.
+async function copyFromExtensionTab(png, source) {
+  const id = crypto.randomUUID();
+  const url = chrome.runtime.getURL("clipboard.html#" + id);
+  const tab = await chrome.tabs.create({url:"about:blank", active:false, windowId:source.windowId, openerTabId:source.id});
+  try {
+    const ready = await new Promise(resolve => {
+      const finish = ok => {
+        clearTimeout(timer);
+        chrome.runtime.onMessage.removeListener(listener);
+        resolve(ok);
+      };
+      const listener = (message, sender) => {
+        if (sender.tab?.id === tab.id && sender.url === url && message.type === "CLIPBOARD_READY") finish(true);
+      };
+      const timer = setTimeout(() => finish(false), 5000);
+      chrome.runtime.onMessage.addListener(listener);
+      chrome.tabs.update(tab.id, {url, active:true}).catch(() => finish(false));
+    });
+    if (!ready) return {ok:false};
+    return await chrome.runtime.sendMessage({type:"WRITE_PNG", id, png});
+  } finally {
+    await chrome.tabs.remove(tab.id).catch(() => {});
+  }
+}

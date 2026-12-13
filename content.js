@@ -844,14 +844,21 @@
 
   const placeholder = "[ __________ ]";
   let copying = false;
-  async function copyScreenshot(element, text) {
-    if (window !== top || !navigator.clipboard?.write || window.visualViewport?.scale !== 1) throw Error("Capture unavailable");
+  async function copyScreenshot(element) {
+    if (window !== top) throw Error("Select an element in the main page, outside embedded frames.");
+    if (window.visualViewport?.scale !== 1) throw Error("Reset pinch zoom and retry.");
+    document.querySelector("#vamber-ai-toast-host")?.shadowRoot?.querySelector(".toast")?.classList.remove("visible");
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const box = { ...element.getBoundingClientRect().toJSON(), viewportWidth: innerWidth, viewportHeight: innerHeight };
     const result = await chrome.runtime.sendMessage({type: "CAPTURE_ELEMENT", box});
-    if (!result?.png) throw Error("Open the popup to grant access");
+    if (!result?.png) throw Error(result?.error || "Could not capture the element.");
+    if (!navigator.clipboard?.write) {
+      const response = await chrome.runtime.sendMessage({type:"COPY_CAPTURE", png:result.png});
+      if (!response?.ok) throw Error("Could not copy the screenshot. Retry in the active tab.");
+      return;
+    }
     const png = new Blob([Uint8Array.from(atob(result.png), char => char.charCodeAt(0))], {type:"image/png"});
-    await navigator.clipboard.write([new ClipboardItem({"image/png": png, "text/plain": new Blob([text], {type:"text/plain"})})]);
+    await navigator.clipboard.write([new ClipboardItem({"image/png": png})]);
   }
 
   async function write(text, commit, screenshot) {
@@ -859,15 +866,16 @@
     copying = true;
     const start = revision;
     try {
-      if (screenshot) await copyScreenshot(screenshot, text);
+      if (screenshot) await copyScreenshot(screenshot);
       else await copyText(text);
       if (start !== revision) return false;
       commit();
-      showToast(true);
+      if (screenshot) showToast(true, "Screenshot copied", "Paste the PNG into an app that accepts images.");
+      else showToast(true);
       return true;
     } catch (error) {
       console.warn("Vamber AI: copy failed", error);
-      showToast(false, "", screenshot ? "Open Vamber on this HTTPS tab, then retry in the main page." : "");
+      showToast(false, "", screenshot ? error.message : "");
       return false;
     } finally {
       copying = false;
@@ -932,7 +940,7 @@
       return;
     }
     const tasks = { remove: DELETE_TASK_TEXT, fix: FIX_TASK_TEXT };
-    return write(getElementContext(element, tasks[action] || placeholder), () => flashSuccess(element),
+    return write(action === "capture" ? "" : getElementContext(element, tasks[action] || placeholder), () => flashSuccess(element),
       action === "capture" ? element : null);
   }
 

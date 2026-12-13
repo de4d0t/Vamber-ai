@@ -65,7 +65,7 @@ const fs = require("node:fs");
     await keys.press("s");
     await page.waitForFunction(() => window.formats);
     assert.equal(await page.evaluate(() => captureRequest.type), "CAPTURE_ELEMENT");
-    assert.deepEqual(await page.evaluate(() => formats), ["image/png", "text/plain"]);
+    assert.deepEqual(await page.evaluate(() => formats), ["image/png"]);
     const initial = await copied();
     await keys.press("a");
     const bar = page.locator("#bar");

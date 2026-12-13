@@ -2,17 +2,16 @@
   "manifest_version": 3,
   "name": "Vamber AI — UI Context",
   "short_name": "Vamber AI",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "description": "Inspect webpage elements and copy focused, AI-ready context.",
   "author": "Vamber AI",
   "permissions": [
     "clipboardWrite",
     "storage",
-    "alarms",
-    "activeTab"
+    "alarms"
   ],
   "host_permissions": [
-    "https://api.github.com/*"
+    "<all_urls>"
   ],
   "icons": {
     "16": "icons/icon16.png",

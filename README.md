@@ -36,7 +36,7 @@ Hover an element and press **F2** to start typing. Move to another element and p
 
 Tasks and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides tasks until you turn it on again or reload. Embedded frames have separate selections.
 
-For screenshots, open the popup once on the current tab to grant activeTab access. Use the main HTTPS page at normal pinch zoom. Only the visible rectangle is captured, including anything overlapping it. Pasting apps choose which clipboard format they accept. Screenshots may contain private information.
+Shift + S copies only a PNG of the visible portion of the element. Paste into an app that accepts images. Chrome needs the all-sites permission to capture the active tab without opening the popup. On insecure HTTP pages a temporary extension tab opens to write the PNG and closes automatically. Use the main page at normal pinch zoom. Overlapping content may appear in the crop. No screenshot history is stored.
 
 ## Context and privacy
 
@@ -46,7 +46,7 @@ Choose Compact for everyday use or Detailed for layout, available DOM event prop
 
 With Chrome and Node installed, run `npm ci` and `node tests/browser.cjs`. The browser test uses a local fixture with simulated extension storage and clipboard APIs.
 
-For the unpacked extension test, run `node node_modules/playwright-core/cli.js install chromium --no-shell` then `node tests/extension.cjs`. This uses a temporary Chrome for Testing profile and writes sample text to the clipboard.
+For the unpacked extension test, run `node node_modules/playwright-core/cli.js install chromium --no-shell` then `node tests/extension.cjs`. This uses a temporary Chrome for Testing profile and replaces the clipboard with sample text and test images.
 
 ### What the agent receives
 

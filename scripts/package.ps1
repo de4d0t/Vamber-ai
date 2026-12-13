@@ -20,6 +20,8 @@ $filesToInclude = @(
     "manifest.json",
     "background.js",
     "capture.js",
+    "clipboard.html",
+    "clipboard.js",
     "shortcuts.js",
     "inspector-ui.js",
     "probe.js",
