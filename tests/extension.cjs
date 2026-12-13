@@ -34,6 +34,8 @@ const path = require("node:path");
     await options.waitForSelector(".shortcut-row");
     const noteKeys = options.locator(".shortcut-row").first().locator(".shortcut-keys");
     assert.equal(await noteKeys.textContent(), "Alt + Click OR F2");
+    assert.deepEqual(await options.locator(".shortcut-desc").allTextContents(),
+      ["Task", "Multi task", "Delete task", "Fix task", "Screenshot task"]);
     assert.equal(await options.locator(".header-actions #configure svg").count(), 1);
     await options.evaluate(async () => {
       const { shortcuts } = await chrome.storage.sync.get("shortcuts");
@@ -81,6 +83,8 @@ const path = require("node:path");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("vamber-ai-indicator").count(), 0);
     await page.keyboard.press("Alt+c");
+    assert.equal(await page.locator("vamber-ai-toast").count(), 0);
+    await page.keyboard.press("Alt+Enter");
     await page.waitForSelector("vamber-ai-toast", {state:"attached",timeout:4000});
     assert.equal(await options.locator("#site").count(), 0);
     const height = await options.evaluate(() => document.body.offsetHeight);

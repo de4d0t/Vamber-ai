@@ -16,16 +16,11 @@ function createInspectorUI(cancelGroup) {
     .editor textarea::placeholder {color:#93a6c2}
     .editor button {flex:none;padding:2px;background:transparent;display:grid;place-items:center;width:21px;height:22px;color:#b6c7df}
     .editor button:hover {background:#263953;color:white}
-    .editor button.pin {color:#6ee7b7}
-    .editor button.summary {order:-1;flex:1;min-width:0;display:block;padding:2px 5px;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:white}
-    .editor [hidden] {display:none!important}
-    .editor {border-top-left-radius:0;border-top-right-radius:0}
-    .editor:has(.pin[hidden]) {border-top-left-radius:9px}
+    .editor {border-top-right-radius:0}
     .editor .handle {position:absolute;left:-1px;right:-1px;bottom:100%;display:flex;pointer-events:none}
     .editor .handle button {pointer-events:auto;width:30px;height:25px;background:#142237;
       border:1px solid #30425a;border-bottom:0;border-radius:10px 10px 0 0;box-shadow:0 -3px 8px #0002}
     .editor:focus-within .handle button {border-color:#6ee7b7}
-    .editor .handle .pin:hover {background:#1c4039}
     .editor .handle button:last-child {margin-left:auto}
     .editor .handle button:last-child:hover {color:#fda4af;background:#442030}
     #bar textarea {line-height:19px;padding:4px 6px;font-size:13px}
@@ -126,39 +121,18 @@ function createInspectorUI(cancelGroup) {
     node.classList.add("editor");
     const controls = make("div", node);
     controls.className = "handle";
-    const pin = icon(controls, "Save for this page", "M4 3h12l5 5v13H3V3h1M8 3v6h8V3M7 21v-8h10v8", collapse);
-    pin.className = "pin";
-    icon(controls, shared ? "Cancel selection" : "Remove note", "M6 6l12 12M18 6L6 18", remove);
+    icon(controls, shared ? "Cancel multi task" : "Remove task", "M6 6l12 12M18 6L6 18", remove);
     const input = make("textarea", node);
     input.rows = 2;
     input.dir = "auto";
     input.placeholder = shared ? "Task for all elements…" : "Write a task…";
-    input.setAttribute("aria-label", shared ? "Group task" : "Task");
-    const summary = button(node, "", open);
-    summary.className = "summary";
-    summary.dir = "auto";
-    summary.hidden = true;
+    input.setAttribute("aria-label", shared ? "Multi task" : "Task");
     function open() {
-      input.hidden = pin.hidden = false;
-      summary.hidden = true;
       layout();
       input.focus({preventScroll:true});
     }
-    function collapse() {
-      if (!input.value.trim()) return input.focus();
-      summary.textContent = input.value.trim();
-      summary.title = summary.textContent;
-      summary.hidden = false;
-      input.hidden = pin.hidden = true;
-      layout();
-    }
     node.onkeydown = event => event.stopPropagation();
-    function reset() {
-      input.value = summary.textContent = summary.title = "";
-      input.hidden = pin.hidden = false;
-      summary.hidden = true;
-    }
-    return { input, open, reset, controls };
+    return { input, open, controls };
   }
 
   function note(item, remove) {
@@ -189,7 +163,7 @@ function createInspectorUI(cancelGroup) {
         }
       }
       bar.hidden = !items.some(item => item.multi);
-      if (bar.hidden) group.reset();
+      if (bar.hidden) task.value = "";
       else attach();
       items.forEach(item => {
         if (!item.card) return;

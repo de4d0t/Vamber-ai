@@ -20,22 +20,21 @@ Use the power icon beside the update button to pause Vamber across all sites on 
 
 | Default | Action |
 | --- | --- |
-| F2 | Open a quick note at the pointer without clicking or holding Shift |
-| Shift + C | Copy the element under the pointer without clicking |
-| Shift + Click | Add or reopen a note beside the element |
-| Shift + A | Toggle an element in the current selection |
-| Shift + D / Shift + F | Copy a delete or fix task |
-| Shift + S | Copy visible element image and text together |
+| Shift + Click or F2 | Task |
+| Shift + A | Multi task |
+| Shift + D | Delete task |
+| Shift + F | Fix task |
+| Shift + S | Screenshot task (visible image and text) |
 | Hold Shift + arrows | Move to parent, first child or siblings |
 | Shift + Enter | Copy highlighted element |
 
-Hold Shift to see just the green outline. Source details stay in the copied text. Point at an element and press the shortcut directly. For multiple selections, hold Shift and tap A once per element. Tap A again over a selected element to deselect it. Only Shift + A opens the bottom-center bar. Its two-row task field accepts new lines with Enter. **Ctrl + C** copies and closes the group, **Esc** cancels it, and **Ctrl + Z** undoes the last selection change. The disk icon above the upper-left corner collapses the task to a single line for this page. Click the text to edit again. The × above the upper-right corner cancels the group.
+Hold Shift to see just the green outline. Source details stay in the copied text. Point at an element and press the shortcut directly. For multiple selections, hold Shift and tap A once per element. Tap A again over a selected element to deselect it. Only Shift + A opens the bottom-center bar. Its two-row task field accepts new lines with Enter. **Ctrl + C** copies and closes the group, **Esc** cancels it, and **Ctrl + Z** undoes the last selection change. The × above the upper-right corner cancels the group.
 
 ### Request several edits
 
-Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous note. You can turn F2 off in **Customize shortcuts**. Individual notes use the same separate tabs above the editor, with save on the left and close on the right. Numbering appears only in the copied request. Press Enter inside a note to start a new line and keep editing. Click the disk icon to collapse it to one line. Click the summary to edit or × to remove that note. Individual notes do not open the bottom bar. Use **Ctrl + C** to copy all notes or **Esc** to discard them. Selected text and page editors keep their normal copy behavior. Copying one element with Shift + C leaves the group intact.
+Hover an element and press **F2** to start typing. Move to another element and press F2 again, even while editing the previous task. You can turn F2 off in **Customize shortcuts**. The text stays editable until you copy or dismiss the task. Numbering appears only in the copied request. Press Enter inside a task to start a new line and keep editing. Click × to remove that task. Individual tasks do not open the bottom bar. Use **Ctrl + C** to copy all tasks or **Esc** to discard them. Selected text and page editors keep their normal copy behavior.
 
-Notes and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides notes until you turn it on again or reload. Embedded frames have separate selections.
+Tasks and selections live only in the current document. Reload to start fresh. Reloading does not clear the system clipboard or your shortcut preferences. Switching Vamber off hides tasks until you turn it on again or reload. Embedded frames have separate selections.
 
 For screenshots, open the popup once on the current tab to grant activeTab access. Use the main HTTPS page at normal pinch zoom. Only the visible rectangle is captured, including anything overlapping it. Pasting apps choose which clipboard format they accept. Screenshots may contain private information.
 

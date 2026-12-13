@@ -1,16 +1,10 @@
 const PROBE_EVENT = "__vamber_probe__";
 const VamberKeys = (() => {
-  const defaults = { modifier: "Shift", quickNote: "F2", copy: "C", capture: "S", append: "A", remove: "D", fix: "F" };
-  const labels = { copy: "Copy at cursor", capture: "Screenshot + text", append: "Toggle selection", remove: "Delete task", fix: "Fix task" };
+  const defaults = { modifier: "Shift", quickNote: "F2", capture: "S", append: "A", remove: "D", fix: "F" };
+  const labels = { append: "Multi task", remove: "Delete task", fix: "Fix task", capture: "Screenshot task" };
   function normalize(saved = {}) {
     const keys = { ...defaults };
     for (const name of Object.keys(defaults)) keys[name] = saved[name] ?? defaults[name];
-    // Older configurations used C for redesign and had no direct copy action.
-    if (saved.copy === undefined) {
-      for (const name of Object.keys(labels)) {
-        if (name !== "copy" && keys[name] === "C") keys[name] = "";
-      }
-    }
     return keys;
   }
   const modifiers = ["Shift", "Alt", "Control", "Meta", "Alt+Shift", "Control+Shift", "Control+Alt"];

@@ -17,7 +17,7 @@ for (const [action, title] of Object.entries(labels)) {
 }
 
 function validate() {
-  document.querySelector("#preview").textContent = display(modifier.value) + " + Click to add a note";
+  document.querySelector("#preview").textContent = display(modifier.value) + " + Click to open a task";
   const used = Object.keys(labels).map(name => fields[name].value).filter(Boolean);
   for (const name of Object.keys(labels)) {
     const field = fields[name];

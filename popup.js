@@ -158,7 +158,7 @@ function renderKeys(saved) {
   const keys = VamberKeys.normalize(saved);
   const list = document.querySelector(".shortcuts-list");
   list.replaceChildren();
-  for (const [name, label] of Object.entries({ note: "Add a note", ...VamberKeys.labels })) {
+  for (const [name, label] of Object.entries({ note: "Task", ...VamberKeys.labels })) {
     if (name !== "note" && !keys[name]) continue;
     const row = document.createElement("div");
     row.className = "shortcut-row";
